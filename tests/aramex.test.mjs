@@ -241,6 +241,31 @@ describe("the CreateShipments request", () => {
     assert.equal(r.ClientInfo.AccountEntity, "RUH");
     assert.equal(r.ClientInfo.Version, "v1.0");
   });
+  test("carries every member Aramex's service requires (live Aramex answered HTTP 400 'Dimensions was not found' without them)", () => {
+    const o = mkOrder();
+    const s = ax.buildCreateShipmentRequest(env, o).Shipments[0];
+    for (const key of ["Attachments", "ForeignHAWB", "PickupGUID", "Number", "ScheduledDelivery", "TransportType"]) {
+      assert.ok(key in s, `Shipments[0].${key}`);
+    }
+    for (const key of ["Dimensions", "ActualWeight", "ChargeableWeight", "CustomsValueAmount", "CashOnDeliveryAmount", "InsuranceAmount", "CashAdditionalAmount", "CashAdditionalAmountDescription", "CollectAmount", "Items", "DeliveryInstructions", "AdditionalProperties", "ContainsDangerousGoods"]) {
+      assert.ok(key in s.Details, `Details.${key}`);
+    }
+    assert.deepEqual(s.Details.Dimensions, { Length: 0, Width: 0, Height: 0, Unit: "CM" });
+  });
+  test("a login saved with an invisible space or line break at either end is sent cleaned, and the hints say so without showing it", () => {
+    const messy = { ...env, ARAMEX_USERNAME: " " + env.ARAMEX_USERNAME + "\n", ARAMEX_PASSWORD: env.ARAMEX_PASSWORD + " ", ARAMEX_ACCOUNT_PIN: "\t" + env.ARAMEX_ACCOUNT_PIN };
+    const info = ax.buildCreateShipmentRequest(messy, mkOrder()).ClientInfo;
+    assert.equal(info.UserName, env.ARAMEX_USERNAME);
+    assert.equal(info.Password, env.ARAMEX_PASSWORD);
+    assert.equal(info.AccountPin, env.ARAMEX_ACCOUNT_PIN);
+    const hints = ax.loginHints(messy);
+    assert.equal(hints.usernameHasOuterSpace, true);
+    assert.equal(hints.passwordHasOuterSpace, true);
+    assert.equal(hints.pinHasOuterSpace, true);
+    assert.equal(ax.loginHints(env).passwordHasOuterSpace, false);
+    const shown = JSON.stringify(hints);
+    for (const secret of [env.ARAMEX_USERNAME, env.ARAMEX_PASSWORD, env.ARAMEX_ACCOUNT_PIN]) assert.ok(!shown.includes(secret));
+  });
   test("the customer's email is optional at checkout, but Aramex needs one: the shop's email is used", () => {
     for (const email of ["", "not an email", "a b@example.test", "x".repeat(60) + "@example.test"]) {
       const r = ax.buildCreateShipmentRequest(env, { ...order(), customers: { ...order().customers, email } });

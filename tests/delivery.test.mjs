@@ -96,10 +96,10 @@ test("the Aramex request carries the short code and coordinates when the order h
   assert.equal(s.Shipper.PartyAddress.Latitude, undefined, "the shipper never gets the customer's coordinates");
 
   const plain = ax.buildCreateShipmentRequest(env, { ...base, customer_notes: "اتصل قبل الوصول" }).Shipments[0];
-  assert.equal(plain.Details.AdditionalProperties, undefined);
+  assert.equal(plain.Details.AdditionalProperties, null);
   assert.equal(plain.Consignee.PartyAddress.Latitude, undefined);
   const none = ax.buildCreateShipmentRequest(env, base).Shipments[0];
-  assert.equal(none.Details.AdditionalProperties, undefined);
+  assert.equal(none.Details.AdditionalProperties, null);
 });
 
 test("the payment endpoint refuses a wrong short code before touching the database or the gateway", async () => {

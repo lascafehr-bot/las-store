@@ -142,13 +142,29 @@ const limit = (s: string, n: number) => (s ?? "").replace(/\s+/g, " ").trim().sl
 
 // ---- request building --------------------------------------------------------------------------------------------
 
+// A login pasted from an email often carries an invisible space or line break at either end, which Aramex rejects.
+const clean = (v: string | undefined) => (v ?? "").trim();
+
+/** Yes/no facts about the saved login settings, safe to log (never the values themselves). */
+export function loginHints(env: Env) {
+  const spaced = (v: string | undefined) => v !== undefined && v !== v.trim();
+  return {
+    usernameHasOuterSpace: spaced(env.ARAMEX_USERNAME),
+    passwordHasOuterSpace: spaced(env.ARAMEX_PASSWORD),
+    pinHasOuterSpace: spaced(env.ARAMEX_ACCOUNT_PIN),
+    usernameLooksLikeEmail: EMAIL.test(clean(env.ARAMEX_USERNAME)),
+    pinIsDigits: /^[0-9]{4,8}$/.test(clean(env.ARAMEX_ACCOUNT_PIN)),
+    accountIsDigits: /^[0-9]{5,10}$/.test(clean(env.ARAMEX_ACCOUNT_NUMBER)),
+  };
+}
+
 const clientInfo = (env: Env) => ({
-  UserName: env.ARAMEX_USERNAME,
-  Password: env.ARAMEX_PASSWORD,
+  UserName: clean(env.ARAMEX_USERNAME),
+  Password: clean(env.ARAMEX_PASSWORD),
   Version: "v1.0",
-  AccountNumber: env.ARAMEX_ACCOUNT_NUMBER,
-  AccountPin: env.ARAMEX_ACCOUNT_PIN,
-  AccountEntity: env.ARAMEX_ENTITY,
+  AccountNumber: clean(env.ARAMEX_ACCOUNT_NUMBER),
+  AccountPin: clean(env.ARAMEX_ACCOUNT_PIN),
+  AccountEntity: clean(env.ARAMEX_ENTITY),
   AccountCountryCode: env.ARAMEX_COUNTRY || "SA",
   Source: 24, // as in Aramex's sample requests
   PreferredLanguageCode: null,
@@ -218,7 +234,16 @@ export function buildCreateShipmentRequest(env: Env, order: ShippingOrder, opts:
         ShippingDateTime: when,
         DueDate: when,
         Comments: "",
+        // Members Aramex's service insists on seeing (it answers HTTP 400 "required data member ... was not found" otherwise);
+        // the values are the neutral ones from Aramex's own samples.
+        Attachments: [],
+        ForeignHAWB: "",
+        PickupGUID: "",
+        Number: "",
+        ScheduledDelivery: null,
+        TransportType: 0,
         Details: {
+          Dimensions: { Length: 0, Width: 0, Height: 0, Unit: "CM" },
           ActualWeight: { Unit: "KG", Value: weight },
           ChargeableWeight: { Unit: "KG", Value: weight },
           DescriptionOfGoods: limit(env.ARAMEX_GOODS_DESCRIPTION || "Coffee", 100),
@@ -229,9 +254,17 @@ export function buildCreateShipmentRequest(env: Env, order: ShippingOrder, opts:
           PaymentType: "P", // prepaid: the transport is billed to LAS CAFE's account, the customer already paid online
           PaymentOptions: "",
           Services: "",
+          CustomsValueAmount: null,
+          CashOnDeliveryAmount: null,
+          InsuranceAmount: null,
+          CashAdditionalAmount: null,
+          CashAdditionalAmountDescription: "",
+          CollectAmount: null,
           Items: [],
+          DeliveryInstructions: null,
           // The Saudi National Address short code, when the customer gave one (Aramex's own sample uses this form).
-          ...(extras.shortCode ? { AdditionalProperties: [{ CategoryName: "ShipmentProfile", Name: "AddressShortCode", Value: extras.shortCode }] } : {}),
+          AdditionalProperties: extras.shortCode ? [{ CategoryName: "ShipmentProfile", Name: "AddressShortCode", Value: extras.shortCode }] : null,
+          ContainsDangerousGoods: false,
         },
       },
     ],

@@ -1,7 +1,7 @@
 // POST /api/shipping/create — an active staff member creates the Aramex shipment for a PAID order.
 // Body: { orderNumber, weightKg?, city? }  (weightKg and city let the admin correct what Aramex rejected).
 // Safety: staff only, paid orders only, one shipment per order (claimed in the database), live Aramex only for live payments.
-import { AramexError, createShipment, requireAramexEnv } from "../../_lib/aramex";
+import { AramexError, createShipment, loginHints, requireAramexEnv } from "../../_lib/aramex";
 import { notifyShipped } from "../../_lib/email";
 import type { Env, PagesFunction } from "../../_lib/env";
 import { requireStaff } from "../../_lib/staff";
@@ -80,6 +80,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
     if (err instanceof AramexError) {
       console.error(`shipping/create: aramex ${err.kind} order=${orderNumber}: ${err.messages[0] ?? err.message}`);
+      // A login refusal: say which of the saved settings look wrong (yes/no facts only, never the values).
+      if (err.messages.some((m) => m.startsWith("ERR75"))) console.error(`shipping/create: login settings check ${JSON.stringify(loginHints(env))}`);
       if (err.kind === "rejected") return json({ error: "aramex_rejected", messages: err.messages }, 422);
       return json({ error: "aramex_unavailable" }, 502);
     }
