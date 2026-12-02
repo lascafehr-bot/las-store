@@ -22,12 +22,12 @@ export const POLICY_CONTENT: Record<
     ar: [
       "مدة التوصيل: 2-4 أيام عمل داخل المدن الرئيسية، 3-7 أيام خارجها",
       "يتم التوصيل عبر شركة أرامكس (Aramex)",
-      "التوصيل مجاني للطلبات من 100 ريال فأكثر داخل المملكة، وتُضاف رسوم توصيل 25 ريالاً للطلبات الأقل من 100 ريال",
+      "التوصيل مجاني للطلبات من 100 ريال فأكثر داخل المملكة، وتُضاف رسوم توصيل 19 ريالاً للطلبات الأقل من 100 ريال",
     ],
     en: [
       "Delivery time: 2–4 business days in major cities, 3–7 days elsewhere.",
       "Delivery is carried out by Aramex.",
-      "Delivery is free on orders of SAR 100 or more within Saudi Arabia, and a delivery fee of SAR 25 applies to orders under SAR 100.",
+      "Delivery is free on orders of SAR 100 or more within Saudi Arabia, and a delivery fee of SAR 19 applies to orders under SAR 100.",
     ],
   },
   privacy: {

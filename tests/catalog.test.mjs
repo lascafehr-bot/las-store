@@ -110,10 +110,10 @@ test("Aramex weighs a box as a whole box, and coffee weights are unchanged", () 
   assert.equal(ax.estimateWeightKg(env, [{ product_name: "أوغندا - روينزوري - مجفف (250غم)", quantity: 1 }]), 0.4);
 });
 
-test("delivery is free from SAR 100 (100 itself is free); below that the fee is SAR 25", () => {
-  assert.equal(dl.deliveryFee(0), 25);
-  assert.equal(dl.deliveryFee(93), 25);
-  assert.equal(dl.deliveryFee(99.99), 25);
+test("delivery is free from SAR 100 (100 itself is free); below that the fee is SAR 19", () => {
+  assert.equal(dl.deliveryFee(0), 19);
+  assert.equal(dl.deliveryFee(93), 19);
+  assert.equal(dl.deliveryFee(99.99), 19);
   assert.equal(dl.deliveryFee(100), 0);
   assert.equal(dl.deliveryFee(100.01), 0);
   assert.equal(dl.deliveryFee(335), 0);
@@ -121,9 +121,9 @@ test("delivery is free from SAR 100 (100 itself is free); below that the fee is 
 
 test("the server adds the fee to the total and keeps it as its own order line", () => {
   const small = store.priceItems([{ slug: "hambela-natural", weight: "250غم", quantity: 1 }]);
-  assert.equal(small.total, 93);
+  assert.equal(small.total, 87);
   assert.equal(small.items.length, 2);
-  assert.deepEqual([small.items[1].name, small.items[1].unit_price, small.items[1].quantity], [dl.DELIVERY_FEE_NAME, 25, 1]);
+  assert.deepEqual([small.items[1].name, small.items[1].unit_price, small.items[1].quantity], [dl.DELIVERY_FEE_NAME, 19, 1]);
   const lineSum = small.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
   assert.equal(lineSum, small.total, "the order lines add up to the amount charged");
 
@@ -132,7 +132,7 @@ test("the server adds the fee to the total and keeps it as its own order line", 
   assert.equal(big.items.length, 2, "no fee line when delivery is free");
   assert.equal(store.priceItems([{ slug: "las-classic-box", quantity: 1 }]).total, 159);
   // a mug (29) alone pays the fee, whatever the browser claims
-  assert.equal(store.priceItems([{ slug: "las-mug", quantity: 1, price: 1, color: "رمادي" }]).total, 54);
+  assert.equal(store.priceItems([{ slug: "las-mug", quantity: 1, price: 1, color: "رمادي" }]).total, 48);
 });
 
 test("the fee line is money, not a parcel: it adds nothing to the Aramex weight", () => {
@@ -152,9 +152,9 @@ test("contact details: the new number and email everywhere the store uses them",
 
 test("the receipt says Aramex delivers, shows the fee line, and replies go to the new email", () => {
   const order = {
-    order_number: "LAS20261203AAAAAAAAAA", total_amount: 93, payment_response_code: "", customer_notes: "",
+    order_number: "LAS20261203AAAAAAAAAA", total_amount: 87, payment_response_code: "", customer_notes: "",
     customers: { full_name: "Test", email: "c@example.test", phone: "0554789837", city: "Jeddah", address: "x" },
-    order_items: [{ product_name: "Hambela (250g)", quantity: 1, unit_price: 68, subtotal: 68 }, { product_name: dl.DELIVERY_FEE_NAME, quantity: 1, unit_price: 25, subtotal: 25 }],
+    order_items: [{ product_name: "Hambela (250g)", quantity: 1, unit_price: 68, subtotal: 68 }, { product_name: dl.DELIVERY_FEE_NAME, quantity: 1, unit_price: 19, subtotal: 19 }],
   };
   const msg = mail.buildCustomerEmail(order, "c@example.test");
   assert.ok(msg.html.includes("أرامكس") && msg.html.includes("Aramex"));
@@ -162,10 +162,10 @@ test("the receipt says Aramex delivers, shows the fee line, and replies go to th
   assert.equal(msg.replyTo, "lascafestore@gmail.com");
 });
 
-test("the shipping policy says Aramex and the SAR 100 / SAR 25 rule, in both languages", () => {
+test("the shipping policy says Aramex and the SAR 100 / SAR 19 rule, in both languages", () => {
   const ar = pol.getPolicyItems("shipping", "ar").join(" ");
   const en = pol.getPolicyItems("shipping", "en").join(" ");
-  assert.ok(ar.includes("أرامكس") && ar.includes("100") && ar.includes("25"));
-  assert.ok(en.includes("Aramex") && en.includes("100") && en.includes("25"));
+  assert.ok(ar.includes("أرامكس") && ar.includes("100") && ar.includes("19"));
+  assert.ok(en.includes("Aramex") && en.includes("100") && en.includes("19"));
   assert.ok(!/مجاني لجميع الطلبات|free on all orders/i.test(ar + en), "the old 'free for everyone' line is gone");
 });

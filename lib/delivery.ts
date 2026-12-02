@@ -46,7 +46,7 @@ export function readExtras(notes: string): { shortCode: string | null; point: Ge
 // Free from SAR 100 of products (100 itself is free); below that the order pays a flat fee. The server adds the fee to the
 // amount sent to the payment gateway and saves it as an order line; the browser only displays it.
 export const FREE_DELIVERY_FROM = 100;
-export const DELIVERY_FEE = 25;
+export const DELIVERY_FEE = 19;
 export const DELIVERY_FEE_NAME = "رسوم التوصيل / Delivery fee";
 
 /** The delivery fee for an order whose products add up to `subtotal`. */
