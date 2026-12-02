@@ -30,6 +30,8 @@ export type BeanWeight = {
   label: string;
   labelEn: string;
   price?: number;
+  /** Photos shown when this weight is chosen; without them the product's own photos stay. */
+  images?: string[];
 };
 
 export type Product = {
@@ -49,6 +51,12 @@ export type Product = {
   weights?: BeanWeight[];
   featured?: boolean;
   badge?: string;
+  /** The price before the discount; shown struck through next to the real price. */
+  oldPrice?: number;
+  /** English version of `specs`. */
+  specsEn?: string[];
+  /** Which brewing recipe the page shows: "premium" (125 g coffees, 88 degrees) or "classic" (250 g coffees, 91 degrees). */
+  brewStyle?: "premium" | "classic";
   /** Not listed anywhere in the store; only reachable by its direct address (used for the 1 SAR payment test). */
   hidden?: boolean;
 };
@@ -71,16 +79,16 @@ export const PRODUCTS: Product[] = [
       "Designed to be your daily companion at home, the office, or on the go — elegant design meets practical performance.",
     price: 29,
     category: "merch",
-    image: "/products/las-mug/grey-face.webp",
+    image: "/products/las-mug/g-2-front.webp",
     images: [
-      "/products/las-mug/grey-face.webp",
-      "/products/las-mug/grey-side.webp",
-      "/products/las-mug/grey-car.webp",
-      "/products/las-mug/grey-gym.webp",
-      "/products/las-mug/beige-table.webp",
-      "/products/las-mug/beige-beans.webp",
-      "/products/las-mug/beige-front.webp",
-      "/products/las-mug/beige-side.webp",
+      "/products/las-mug/g-1-side.webp",
+      "/products/las-mug/g-2-front.webp",
+      "/products/las-mug/g-3-car.webp",
+      "/products/las-mug/g-4-gym.webp",
+      "/products/las-mug/b-1-side.webp",
+      "/products/las-mug/b-2-front.webp",
+      "/products/las-mug/b-3-table.webp",
+      "/products/las-mug/b-4-hand.webp",
     ],
     colors: [
       {
@@ -89,10 +97,10 @@ export const PRODUCTS: Product[] = [
         labelEn: "Grey",
         swatch: "#4a4a4a",
         images: [
-          "/products/las-mug/grey-face.webp",
-          "/products/las-mug/grey-side.webp",
-          "/products/las-mug/grey-car.webp",
-          "/products/las-mug/grey-gym.webp",
+          "/products/las-mug/g-1-side.webp",
+          "/products/las-mug/g-2-front.webp",
+          "/products/las-mug/g-3-car.webp",
+          "/products/las-mug/g-4-gym.webp",
         ],
       },
       {
@@ -101,10 +109,10 @@ export const PRODUCTS: Product[] = [
         labelEn: "Beige",
         swatch: "#c4b5a5",
         images: [
-          "/products/las-mug/beige-table.webp",
-          "/products/las-mug/beige-beans.webp",
-          "/products/las-mug/beige-front.webp",
-          "/products/las-mug/beige-side.webp",
+          "/products/las-mug/b-1-side.webp",
+          "/products/las-mug/b-2-front.webp",
+          "/products/las-mug/b-3-table.webp",
+          "/products/las-mug/b-4-hand.webp",
         ],
       },
     ],
@@ -157,10 +165,10 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/hambela-natural/face.webp",
     images: [
-      "/products/hambela-natural/face.webp",
-      "/products/hambela-natural/life-1.webp",
-      "/products/hambela-natural/life-2.webp",
+      "/products/hambela-natural/d-1.webp",
+      "/products/hambela-natural/d-2.webp",
     ],
+    brewStyle: "classic",
     coffeeProfile: {
       origin: { ar: "إثيوبيا — همبيلا", en: "Ethiopia — Hambela" },
       process: { ar: "مجفف", en: "Natural" },
@@ -192,10 +200,9 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/salvador-la-majada/face.webp",
     images: [
-      "/products/salvador-la-majada/face.webp",
-      "/products/salvador-la-majada/life-1.webp",
-      "/products/salvador-la-majada/life-2.webp",
+      "/products/salvador-la-majada/d-1.webp",
     ],
+    brewStyle: "classic",
     coffeeProfile: {
       origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
       process: { ar: "مغسول", en: "Washed" },
@@ -230,10 +237,10 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/monte-natural/face.webp",
     images: [
-      "/products/monte-natural/face.webp",
-      "/products/monte-natural/life-1.webp",
-      "/products/monte-natural/life-2.webp",
+      "/products/monte-natural/d-1.webp",
+      "/products/monte-natural/d-2.webp",
     ],
+    brewStyle: "classic",
     coffeeProfile: {
       origin: { ar: "كولومبيا", en: "Colombia" },
       process: { ar: "مجفف", en: "Natural" },
@@ -268,10 +275,9 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/yemeni-premium/face.webp",
     images: [
-      "/products/yemeni-premium/face.webp",
-      "/products/yemeni-premium/life-1.webp",
-      "/products/yemeni-premium/life-2.webp",
+      "/products/yemeni-premium/d-1.webp",
     ],
+    brewStyle: "premium",
     coffeeProfile: {
       origin: { ar: "اليمن", en: "Yemen" },
       process: { ar: "مجفف لاهوائي (Natural Anaerobic)", en: "Natural Anaerobic" },
@@ -305,10 +311,9 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/colombia-strawberry/face.webp",
     images: [
-      "/products/colombia-strawberry/face.webp",
-      "/products/colombia-strawberry/life-1.webp",
-      "/products/colombia-strawberry/life-2.webp",
+      "/products/colombia-strawberry/d-1.webp",
     ],
+    brewStyle: "premium",
     coffeeProfile: {
       origin: { ar: "كولومبيا", en: "Colombia" },
       variety: { ar: "Pink Bourbon", en: "Pink Bourbon" },
@@ -346,10 +351,9 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/colombia-melo-yelo/face.webp",
     images: [
-      "/products/colombia-melo-yelo/face.webp",
-      "/products/colombia-melo-yelo/life-1.webp",
-      "/products/colombia-melo-yelo/life-2.webp",
+      "/products/colombia-melo-yelo/d-1.webp",
     ],
+    brewStyle: "premium",
     coffeeProfile: {
       origin: { ar: "كولومبيا – ويلا", en: "Colombia — Huila" },
       process: { ar: "تخمير هوائي وتجفيف طبيعي", en: "Aerobic fermentation and natural drying" },
@@ -383,10 +387,10 @@ export const PRODUCTS: Product[] = [
     category: "coffee",
     image: "/products/uganda-rwenzori/face.webp",
     images: [
-      "/products/uganda-rwenzori/face.webp",
-      "/products/uganda-rwenzori/life-1.webp",
-      "/products/uganda-rwenzori/life-2.webp",
+      "/products/uganda-rwenzori/d-1.webp",
+      "/products/uganda-rwenzori/d-2.webp",
     ],
+    brewStyle: "classic",
     coffeeProfile: {
       origin: { ar: "أوغندا", en: "Uganda" },
       process: { ar: "مجفف", en: "Natural" },
@@ -404,6 +408,95 @@ export const PRODUCTS: Product[] = [
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 52 },
       { id: "1kg", label: "1كغم", labelEn: "1kg", price: 151 },
+    ],
+    featured: true,
+  },
+  {
+    id: "box-classic",
+    slug: "las-classic-box",
+    name: "LAS Classic Box",
+    nameEn: "LAS Classic Box",
+    description:
+      "تجربة نكهات من حول العالم.\n\nرحلة بين مزارع القهوة وأصولها المختلفة، اخترنا لكم خلالها ثلاثة محاصيل مميزة من مناطق زراعية متنوعة، لتكتشفوا ثراء الإيحاءات واختلاف النكهات في كل فنجان.\n\nالسعر شامل الضريبة والتوصيل.\n\nClassic Origins. Distinctive Flavors.",
+    descriptionEn:
+      "A tasting trip around the world.\n\nA journey between coffee farms and their different origins. We chose three distinctive crops from different growing regions, so you can discover the richness of the notes and how the flavors change in every cup.\n\nThe price includes VAT and delivery.\n\nClassic Origins. Distinctive Flavors.",
+    price: 159,
+    oldPrice: 248,
+    category: "bundles",
+    image: "/products/las-classic-box/box.webp",
+    images: [
+      "/products/las-classic-box/box.webp",
+      "/products/box-extras/stickers.webp",
+      "/products/box-extras/straw.webp",
+      "/products/box-extras/cookies-brownie.webp",
+      "/products/box-extras/glass.webp",
+    ],
+    specs: [
+      "يضم البوكس ثلاثة محاصيل، بوزن 250 جرام لكل محصول:",
+      "إثيوبي (Ethiopian) – للقهوة المقطّرة.",
+      "كولومبي مونتي (Colombian Monte) – للقهوة المقطّرة.",
+      "أوغندي (Ugandan) – للقهوة المقطّرة والإسبريسو.",
+      "كاسة زجاجية.",
+      "مصاصة ستيل.",
+      "مجموعة استيكرات LAS.",
+      "ميني براوني.",
+      "ميني كوكيز.",
+    ],
+    specsEn: [
+      "The box holds three coffees, 250 g each:",
+      "Ethiopian – for filter coffee.",
+      "Colombian Monte – for filter coffee.",
+      "Ugandan – for filter coffee and espresso.",
+      "A glass cup.",
+      "A steel straw.",
+      "A set of LAS stickers.",
+      "Mini brownie.",
+      "Mini cookies.",
+    ],
+    featured: true,
+  },
+  {
+    id: "box-premium",
+    slug: "las-premium-box",
+    name: "LAS Premium Box",
+    nameEn: "LAS Premium Box",
+    description:
+      "تجربة قهوة استثنائية.\n\nمن محمصة لاس، اخترنا لكم مجموعة مميزة من أجود أنواع القهوة المختصة، لتعيشوا تجربة متنوعة تجمع بين النكهات الفريدة والمذاق الفاخر.\n\nالسعر شامل الضريبة والتوصيل.\n\nمن محمصتنا إلى فنجانكم… تجربة، تتذوقون بها العالم من خلال القهوة.",
+    descriptionEn:
+      "An exceptional coffee experience.\n\nFrom LAS roastery, we chose a distinctive selection of the finest specialty coffees, for a varied experience that brings together unique flavors and a luxurious taste.\n\nThe price includes VAT and delivery.\n\nFrom our roastery to your cup… an experience that lets you taste the world through coffee.",
+    price: 176,
+    oldPrice: 256,
+    category: "bundles",
+    image: "/products/las-premium-box/box.webp",
+    images: [
+      "/products/las-premium-box/box.webp",
+      "/products/las-premium-box/jars.webp",
+      "/products/box-extras/stickers.webp",
+      "/products/box-extras/straw.webp",
+      "/products/box-extras/cookies-brownie.webp",
+      "/products/box-extras/glass.webp",
+    ],
+    specs: [
+      "يضم البوكس ثلاثة أنواع من المحاصيل، بوزن 125 جرام لكل محصول:",
+      "ميلو يلو (Mellow Yellow) – إنفيوجن (Infusion).",
+      "كولومبي فراولة (Colombian Strawberry) – إنفيوجن (Infusion).",
+      "يمني فاخر (Premium Yemeni).",
+      "كاسة زجاجية.",
+      "مصاصة ستيل.",
+      "مجموعة استيكرات LAS.",
+      "ميني براوني.",
+      "ميني كوكيز.",
+    ],
+    specsEn: [
+      "The box holds three coffees, 125 g each:",
+      "Mellow Yellow – Infusion.",
+      "Colombian Strawberry – Infusion.",
+      "Premium Yemeni.",
+      "A glass cup.",
+      "A steel straw.",
+      "A set of LAS stickers.",
+      "Mini brownie.",
+      "Mini cookies.",
     ],
     featured: true,
   },

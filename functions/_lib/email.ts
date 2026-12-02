@@ -95,7 +95,8 @@ export function buildCustomerEmail(order: EmailOrder, to: string): Message {
       `<p style="margin:0 0 12px">Thank you${name ? `, ${escapeHtml(name)}` : ""}. Your payment was received.</p>` +
       `<p><b>رقم الطلب / Order number:</b> <span dir="ltr">${escapeHtml(order.order_number)}</span><br>` +
       `<b>الإجمالي / Total:</b> ${escapeHtml(money(order.total_amount))}</p>${itemsTable(order)}` +
-      `<p style="margin-top:14px">سنتواصل معك لتأكيد التوصيل. للمتابعة عبر واتساب: ` +
+      `<p style="margin-top:14px">سيصلك طلبك عبر أرامكس. / Your order will be delivered by Aramex.</p>` +
+      `<p style="margin-top:6px">سنتواصل معك لتأكيد التوصيل. للمتابعة عبر واتساب: ` +
       `<a href="https://wa.me/${STORE_CONFIG.whatsapp}">+${STORE_CONFIG.whatsapp}</a><br>` +
       `We will contact you to confirm delivery. WhatsApp: <a href="https://wa.me/${STORE_CONFIG.whatsapp}">+${STORE_CONFIG.whatsapp}</a></p>` +
       `<p style="font-size:12px;color:#777">هذه رسالة تأكيد دفع وليست فاتورة ضريبية. / This is a payment confirmation, not a tax invoice.<br>` +
@@ -103,7 +104,7 @@ export function buildCustomerEmail(order: EmailOrder, to: string): Message {
   );
   const text =
     `تم استلام دفعتك / Payment received\nرقم الطلب / Order: ${order.order_number}\nالإجمالي / Total: ${formatAmount(order.total_amount)} SAR\n` +
-    `${itemsText(order)}\nواتساب / WhatsApp: +${STORE_CONFIG.whatsapp}\n` +
+    `${itemsText(order)}\nسيصلك طلبك عبر أرامكس. / Delivery by Aramex.\nواتساب / WhatsApp: +${STORE_CONFIG.whatsapp}\n` +
     `هذه رسالة تأكيد دفع وليست فاتورة ضريبية. / This is a payment confirmation, not a tax invoice.`;
   return { to, subject, html, text, replyTo: STORE_CONFIG.email };
 }

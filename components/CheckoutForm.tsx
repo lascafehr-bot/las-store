@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
+import { DeliveryCard, DeliveryRow } from "@/components/DeliverySummary";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
 import { SAUDI_CITIES } from "@/lib/cities";
-import { normalizeShortCode, type GeoPoint } from "@/lib/delivery";
+import { deliveryFee, normalizeShortCode, type GeoPoint } from "@/lib/delivery";
 import { saudiMobile } from "@/lib/phone";
 import { saveLastOrder, type Order } from "@/lib/orders";
 
@@ -188,6 +189,7 @@ export function CheckoutForm() {
 
         <section className="border border-las-border bg-las-bg p-6">
           <h2 className="mb-4 text-lg font-bold text-las-primary">{t("delivery")}</h2>
+          <DeliveryCard />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("city")}</span>
@@ -295,9 +297,12 @@ export function CheckoutForm() {
               </li>
             ))}
           </ul>
+          <div className="mb-3 space-y-2">
+            <DeliveryRow subtotal={total} />
+          </div>
           <div className="flex justify-between font-bold">
             <span>{t("total")}</span>
-            <span>{formatPrice(total, locale)}</span>
+            <span>{formatPrice(total + deliveryFee(total), locale)}</span>
           </div>
         </div>
 

@@ -153,6 +153,8 @@ export function OrderConfirmation() {
   }
 
   const whatsappUrl = buildFollowUpWhatsAppUrl(order);
+  // What the customer paid beyond the products: the delivery fee (0 when delivery was free).
+  const feePaid = Math.max(0, Math.round((order.total - order.items.reduce((sum, i) => sum + i.price * i.quantity, 0)) * 100) / 100);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -180,10 +182,15 @@ export function OrderConfirmation() {
             </li>
           ))}
         </ul>
-        <div className="flex justify-between border-t border-las-border pt-3 font-bold">
+        <div className="flex justify-between border-t border-las-border pt-3 text-sm">
+          <span className="text-las-muted">{t("deliveryRow")}</span>
+          <span className="font-medium">{feePaid > 0 ? formatPrice(feePaid, locale) : t("deliveryFree")}</span>
+        </div>
+        <div className="flex justify-between font-bold">
           <span>{t("total")}</span>
           <span>{formatPrice(order.total, locale)}</span>
         </div>
+        <p className="text-sm text-las-muted">{t("shippedByAramex")}</p>
 
         <div className="border-t border-las-border pt-4 text-sm text-las-muted">
           <p>

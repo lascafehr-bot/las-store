@@ -3,6 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/CartProvider";
+import { DeliveryRow } from "@/components/DeliverySummary";
+import { deliveryFee } from "@/lib/delivery";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
@@ -82,9 +84,16 @@ export function CartView() {
 
       <aside className="h-fit border border-las-border bg-las-bg/50 p-6">
         <h2 className="mb-4 text-lg font-bold text-las-primary">{t("orderSummary")}</h2>
-        <div className="flex justify-between border-b border-las-border pb-4 text-sm">
-          <span className="text-las-muted">{t("total")}</span>
-          <span className="font-bold text-las-primary">{formatPrice(total, locale)}</span>
+        <div className="space-y-2 border-b border-las-border pb-4 text-sm">
+          <div className="flex justify-between">
+            <span className="text-las-muted">{t("productsSubtotal")}</span>
+            <span className="font-medium text-las-primary">{formatPrice(total, locale)}</span>
+          </div>
+          <DeliveryRow subtotal={total} />
+          <div className="flex justify-between border-t border-las-border pt-2">
+            <span className="font-bold text-las-primary">{t("total")}</span>
+            <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(total), locale)}</span>
+          </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-las-muted">{t("checkoutNote")}</p>
         <Link

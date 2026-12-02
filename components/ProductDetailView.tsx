@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BrewRecipe } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -42,22 +43,29 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   const name = getProductName(product, locale);
   const altName = locale === "en" ? product.name : product.nameEn;
   const fullDescription = getProductDescription(product, locale);
+  const specsList = (locale === "en" ? product.specsEn ?? product.specs : product.specs) ?? [];
 
   const selectedColor =
     product.colors?.find((c) => c.id === selectedColorId) ?? defaultColor;
 
-  const galleryImages =
-    (selectedColor?.images ?? product.images ?? [product.image]).filter(Boolean);
+  const weightLabel = beanWeights.find((w) => w.id === weightId);
+  // The chosen weight can have its own photos (e.g. the 1 kg bag); without them the product's photos stay.
+  const weightImages = isBean ? weightLabel?.images : undefined;
+  const galleryImages = (selectedColor?.images ?? weightImages ?? product.images ?? [product.image]).filter(Boolean);
 
   const activeImage = galleryImages[activeImageIndex] ?? product.image;
   const colorLabel =
     locale === "en" ? selectedColor?.labelEn ?? selectedColor?.label : selectedColor?.label;
-  const weightLabel = beanWeights.find((w) => w.id === weightId);
   const weightText = locale === "en" ? weightLabel?.labelEn : weightLabel?.label;
   const selectedPrice = isBean ? (weightLabel?.price ?? 0) : product.price;
 
   function selectColor(colorId: string) {
     setSelectedColorId(colorId);
+    setActiveImageIndex(0);
+  }
+
+  function selectWeight(id: string) {
+    setWeightId(id);
     setActiveImageIndex(0);
   }
 
@@ -112,7 +120,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         </div>
 
         {galleryImages.length > 1 && (
-          <div className="flex gap-2" key={selectedColorId || "gallery"}>
+          <div className="flex flex-wrap gap-2" key={`${selectedColorId || "gallery"}-${isBean ? weightId : ""}`}>
             {galleryImages.map((img, index) => (
               <button
                 key={img}
@@ -144,7 +152,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         )}
 
         {selectedPrice > 0 ? (
-          <Price amount={selectedPrice} size="detail" hint={isBean ? weightText : undefined} />
+          <Price amount={selectedPrice} size="detail" hint={isBean ? weightText : undefined} oldAmount={product.oldPrice} />
         ) : isBean ? (
           <p className="text-xl font-semibold text-las-primary">{t("priceByWeight")}</p>
         ) : null}
@@ -159,7 +167,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           fullDescription && (
             <div>
               <h2 className="mb-2 text-sm font-semibold text-las-primary">{t("fullDescription")}</h2>
-              <p className="text-sm leading-[1.9] text-las-muted">{fullDescription}</p>
+              <p className="whitespace-pre-line text-sm leading-[1.9] text-las-muted">{fullDescription}</p>
             </div>
           )
         )}
@@ -201,7 +209,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 <button
                   key={weight.id}
                   type="button"
-                  onClick={() => setWeightId(weight.id)}
+                  onClick={() => selectWeight(weight.id)}
                   className={`rounded-sm border px-4 py-2 text-sm transition-colors ${
                     weightId === weight.id
                       ? "border-las-primary bg-las-primary/5 text-las-primary"
@@ -218,13 +226,15 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
-        {product.specs && product.specs.length > 0 && !isBean && (
+        {isBean && product.brewStyle && <BrewRecipe style={product.brewStyle} />}
+
+        {specsList.length > 0 && !isBean && (
           <div className="border border-las-border bg-las-bg p-6">
             <h2 className="mb-4 text-sm font-bold text-las-primary">
               {t("specs")}
             </h2>
             <ul className="space-y-2.5 text-sm leading-relaxed text-las-muted">
-              {product.specs.map((spec) => (
+              {specsList.map((spec) => (
                 <li key={spec} className="flex gap-2">
                   <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-las-accent" />
                   {spec}

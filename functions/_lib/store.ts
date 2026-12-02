@@ -1,4 +1,5 @@
 // Server-side order persistence (Supabase PostgREST with the service-role key) and pricing.
+import { DELIVERY_FEE_NAME, deliveryFee } from "../../lib/delivery";
 import { getBeanWeights, getProductBySlug, isBeanProduct } from "../../lib/products";
 import type { Env } from "./env";
 import { formatAmount, gatewayLabel, INQUIRY_REQUEST_ERROR_CODES, inquirePayment } from "./alinmapay";
@@ -36,8 +37,11 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
     const options = [raw.color, raw.weight].filter((v) => typeof v === "string" && v).join(" · ");
     return { name: product.name, unit_price: unit, quantity, slug: product.slug, options };
   });
-  const total = priced.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
-  return { items: priced, total: Math.round(total * 100) / 100 };
+  const subtotal = Math.round(priced.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) * 100) / 100;
+  // Delivery is free from SAR 100 of products; below that the fee is its own order line, so every list and email adds up.
+  const fee = deliveryFee(subtotal);
+  if (fee > 0) priced.push({ name: DELIVERY_FEE_NAME, unit_price: fee, quantity: 1, slug: "delivery-fee", options: "" });
+  return { items: priced, total: Math.round((subtotal + fee) * 100) / 100 };
 }
 
 /** Merchant order id: alphanumeric only (guide §4.1: avoid spaces and special characters). */

@@ -8,9 +8,11 @@ type PriceProps = {
   amount: number;
   size?: PriceSize;
   hint?: string;
+  /** The price before the discount, shown struck through. */
+  oldAmount?: number;
 };
 
-export function Price({ amount, size = "card", hint }: PriceProps) {
+export function Price({ amount, size = "card", hint, oldAmount }: PriceProps) {
   const { locale } = useLocale();
   if (amount <= 0) return null;
 
@@ -31,6 +33,11 @@ export function Price({ amount, size = "card", hint }: PriceProps) {
 
   return (
     <p className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-las-primary">
+      {oldAmount && oldAmount > amount ? (
+        <span lang="en" dir="ltr" className="tabular-nums text-sm font-medium text-las-muted line-through">
+          {oldAmount.toLocaleString("en-US")}
+        </span>
+      ) : null}
       <span lang="en" dir="ltr" className={`tabular-nums ${numberClass}`}>
         {number}
       </span>

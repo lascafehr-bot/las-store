@@ -4,7 +4,7 @@
 // Nothing here is called automatically: the endpoints in functions/api/shipping/ call it when an admin asks for it.
 // Secrets are never logged, and request/response bodies are never logged.
 import { CITY_ALIASES, SAUDI_CITIES } from "../../lib/cities";
-import { readExtras } from "../../lib/delivery";
+import { isDeliveryFeeItem, readExtras } from "../../lib/delivery";
 import { isLocalHost, type Env } from "./env";
 
 const BASE = {
@@ -129,10 +129,16 @@ export function weightFromName(name: string): number | null {
   return null;
 }
 
+/** The gift boxes carry no weight in their name: an estimate for the whole boxed parcel (weigh a real box and adjust). */
+const BOX_KG = 1.5;
+export const boxWeightKg = (name: string): number | null => (/\bLAS (?:Classic|Premium) Box\b/i.test(name ?? "") ? BOX_KG : null);
+
 /** Parcel weight: every item's weight x quantity, plus packaging, rounded UP to 0.01 kg (minimum 0.1 kg). */
 export function estimateWeightKg(env: Env, items: { product_name: string; quantity: number }[]): number {
   const fallback = num(env.ARAMEX_DEFAULT_ITEM_KG, 0.5);
-  const total = (items ?? []).reduce((sum, i) => sum + (weightFromName(i.product_name) ?? fallback) * Math.max(1, Number(i.quantity) || 1), 0);
+  const total = (items ?? [])
+    .filter((i) => !isDeliveryFeeItem(i.product_name)) // the delivery-fee line is money, not a parcel
+    .reduce((sum, i) => sum + (weightFromName(i.product_name) ?? boxWeightKg(i.product_name) ?? fallback) * Math.max(1, Number(i.quantity) || 1), 0);
   const kg = total + num(env.ARAMEX_PACKAGING_KG, 0.15);
   return Math.max(0.1, Math.ceil(kg * 100 - 1e-9) / 100);
 }

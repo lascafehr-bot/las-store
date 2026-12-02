@@ -77,7 +77,7 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
 
         {catalogPrice > 0 && (
           <div className="mt-auto pt-3">
-            <Price amount={catalogPrice} hint={weightHint} />
+            <Price amount={catalogPrice} hint={weightHint} oldAmount={product.oldPrice} />
             <CatalogAddToCart product={product} />
           </div>
         )}
