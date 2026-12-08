@@ -31,6 +31,11 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
       const weight = getBeanWeights(product).find((w) => w.label === raw.weight || w.labelEn === raw.weight);
       if (!weight) throw new HttpError(400, "invalid_cart");
       unit = weight.price ?? 0;
+    } else if (product.sizes) {
+      // The cart sends the chosen size in the `weight` field; it must be one of the product's own sizes.
+      const size = product.sizes.find((s) => s.label === raw.weight || s.labelEn === raw.weight);
+      if (!size) throw new HttpError(400, "invalid_cart");
+      unit = size.price ?? product.price;
     }
     if (!(unit > 0)) throw new HttpError(400, "invalid_cart");
 

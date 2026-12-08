@@ -58,7 +58,7 @@ test("coffee prices and weights are the ones set on 2026-11-29; three coffees no
 
 test("the gallery photos are the new ones, in the order chosen", () => {
   assert.deepEqual(bySlug("uganda-rwenzori").images, ["/products/uganda-rwenzori/d-1.webp", "/products/uganda-rwenzori/d-2.webp"]);
-  assert.deepEqual(bySlug("salvador-la-majada").images, ["/products/salvador-la-majada/d-1.webp"]);
+  assert.deepEqual(bySlug("salvador-la-majada").images, ["/products/salvador-la-majada/d-1.webp", "/products/salvador-la-majada/d-2.webp", "/products/salvador-la-majada/d-3.webp"]);
   const mug = bySlug("las-mug");
   assert.deepEqual(mug.colors.find((c) => c.id === "grey").images.map((x) => x.split("/").pop()), ["g-1-side.webp", "g-2-front.webp", "g-3-car.webp", "g-4-gym.webp"]);
   assert.deepEqual(mug.colors.find((c) => c.id === "pink").images.map((x) => x.split("/").pop()), ["b-1-side.webp", "b-2-front.webp", "b-3-table.webp", "b-4-hand.webp"]);
@@ -247,11 +247,11 @@ test("granola is 27 SAR", () => {
 
 test("the new products are on sale: glass cup, 12 paper cups, 12 specialty tea bags, frozen cookies", () => {
   const listed = p.getProductsByCategory("merch").map((x) => x.slug);
-  for (const [slug, price] of [["las-glass-cup", 19], ["las-paper-cups", 15], ["las-tea", 25], ["las-frozen-cookies", 45]]) {
+  for (const [slug, price] of [["las-glass-cup", 19], ["las-tea", 25], ["las-frozen-cookies", 45]]) {
     assert.ok(listed.includes(slug), slug);
     assert.equal(store.priceItems([{ slug, quantity: 1 }]).total, price + 19, slug);
   }
-  assert.deepEqual(bySlug("las-paper-cups").specsEn, ["12 paper cups."]);
+  assert.deepEqual(bySlug("las-paper-cups").specsEn, ["20 paper cups."]);
   assert.deepEqual(bySlug("las-tea").specsEn, ["12 specialty tea bags."]);
   const cookies = bySlug("las-frozen-cookies");
   assert.deepEqual(cookies.deliveryCities, ["جدة", "الرياض"]);
@@ -369,5 +369,20 @@ test("the coffee list alternates a 250 g and a 125 g coffee until the end", () =
     const sizes = p.sortBeanProducts(coffees, locale).map((x) => x.weights[0].id);
     assert.deepEqual(sizes, ["250g", "125g", "250g", "125g", "250g", "125g", "250g"], locale);
     assert.equal(p.sortBeanProducts(coffees, locale).length, coffees.length);
+  }
+});
+
+test("paper cups: 20 per pack in two sizes, and the server wants one of them", () => {
+  const cups = bySlug("las-paper-cups");
+  assert.deepEqual(cups.sizes.map((x) => x.id), ["9oz", "12oz"]);
+  for (const size of cups.sizes) {
+    const r = store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: size.label, price: 1 }]);
+    assert.equal(r.total, 15 + 19);
+    assert.equal(r.items[0].options, size.label, "the order line says which size to pack");
+    assert.ok(existsSync(join(root, "public", size.images[0])), size.images[0]);
+  }
+  assert.equal(store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: "Large 12 oz" }]).total, 34);
+  for (const weight of [undefined, "", "16 oz"]) {
+    assert.throws(() => store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight }]), /invalid_cart/);
   }
 });

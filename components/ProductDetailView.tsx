@@ -42,6 +42,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   const [weightId, setWeightId] = useState(
     beanWeights.find((w) => (w.price ?? 0) > 0)?.id ?? beanWeights[0]?.id ?? "250g",
   );
+  const [sizeId, setSizeId] = useState(product.sizes?.[0]?.id ?? "");
   const [added, setAdded] = useState(false);
   const [picks, setPicks] = useState({ quarter: "", eighth: "" });
 
@@ -56,13 +57,15 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   const weightLabel = beanWeights.find((w) => w.id === weightId);
   // The chosen weight can have its own photos (e.g. the 1 kg bag); without them the product's photos stay.
   const weightImages = isBean ? weightLabel?.images : undefined;
-  const galleryImages = (selectedColor?.images ?? weightImages ?? product.images ?? [product.image]).filter(Boolean);
+  const selectedSize = product.sizes?.find((s) => s.id === sizeId);
+  const sizeText = locale === "en" ? selectedSize?.labelEn : selectedSize?.label;
+  const galleryImages = (selectedColor?.images ?? selectedSize?.images ?? weightImages ?? product.images ?? [product.image]).filter(Boolean);
 
   const activeImage = galleryImages[activeImageIndex] ?? product.image;
   const colorLabel =
     locale === "en" ? selectedColor?.labelEn ?? selectedColor?.label : selectedColor?.label;
   const weightText = locale === "en" ? weightLabel?.labelEn : weightLabel?.label;
-  const selectedPrice = isBean ? (weightLabel?.price ?? 0) : product.price;
+  const selectedPrice = isBean ? (weightLabel?.price ?? 0) : (selectedSize?.price ?? product.price);
 
   function selectColor(colorId: string) {
     setSelectedColorId(colorId);
@@ -71,6 +74,11 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
   function selectWeight(id: string) {
     setWeightId(id);
+    setActiveImageIndex(0);
+  }
+
+  function selectSize(id: string) {
+    setSizeId(id);
     setActiveImageIndex(0);
   }
 
@@ -88,7 +96,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       price: selectedPrice,
       image: activeImage,
       color: colorLabel,
-      weight: isBean ? weightText : undefined,
+      weight: isBean ? weightText : sizeText,
       picks: product.bundle ? picks : undefined,
       pickText: product.bundle ? `${t("quarterWord")}: ${pickName(picks.quarter)} · ${t("eighthWord")}: ${pickName(picks.eighth)}` : undefined,
     });
@@ -281,6 +289,27 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 </div>
               </div>
             ))}
+          </div>
+        )}
+
+        {product.sizes && (
+          <div>
+            <p className="mb-2 text-xs text-las-muted">{t("size")}</p>
+            <div className="flex flex-wrap gap-2">
+              {product.sizes.map((size) => (
+                <button
+                  key={size.id}
+                  type="button"
+                  aria-pressed={sizeId === size.id}
+                  onClick={() => selectSize(size.id)}
+                  className={`rounded-sm border px-4 py-2 text-sm transition-colors ${
+                    sizeId === size.id ? "border-las-primary bg-las-primary text-white" : "border-las-border text-las-primary hover:border-las-primary"
+                  }`}
+                >
+                  {locale === "en" ? size.labelEn : size.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

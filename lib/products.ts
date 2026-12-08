@@ -35,6 +35,15 @@ export type BeanWeight = {
   images?: string[];
 };
 
+export type ProductSize = {
+  id: string;
+  label: string;
+  labelEn: string;
+  /** Only when this size costs something other than the product's price. */
+  price?: number;
+  images: string[];
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -47,6 +56,8 @@ export type Product = {
   image: string;
   images?: string[];
   colors?: ProductColor[];
+  /** Sizes of a product that is not coffee (coffee uses `weights`); the customer has to choose one. */
+  sizes?: ProductSize[];
   specs?: string[];
   coffeeProfile?: CoffeeProfile;
   weights?: BeanWeight[];
@@ -193,10 +204,13 @@ export const PRODUCTS: Product[] = [
     descriptionEn: "Paper cups with the LAS logo for coffee and hot drinks.",
     price: 15,
     category: "merch",
-    image: "/products/las-paper-cups/1.webp",
-    images: ["/products/las-paper-cups/1.webp", "/products/las-paper-cups/2.webp"],
-    specs: ["12 كوب ورقي."],
-    specsEn: ["12 paper cups."],
+    image: "/products/las-paper-cups/small-9oz.webp",
+    sizes: [
+      { id: "9oz", label: "صغير 9 أونص", labelEn: "Small 9 oz", images: ["/products/las-paper-cups/small-9oz.webp"] },
+      { id: "12oz", label: "كبير 12 أونص", labelEn: "Large 12 oz", images: ["/products/las-paper-cups/large-12oz.webp"] },
+    ],
+    specs: ["20 كوب ورقي."],
+    specsEn: ["20 paper cups."],
   },
   {
     id: "tea",
@@ -290,6 +304,8 @@ export const PRODUCTS: Product[] = [
     image: "/products/salvador-la-majada/face.webp",
     images: [
       "/products/salvador-la-majada/d-1.webp",
+      "/products/salvador-la-majada/d-2.webp",
+      "/products/salvador-la-majada/d-3.webp",
     ],
     espresso: true,
     coffeeProfile: {

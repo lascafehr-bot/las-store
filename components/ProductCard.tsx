@@ -102,13 +102,13 @@ function CatalogAddToCart({ product }: { product: Product }) {
     locale === "en" ? defaultColor?.labelEn ?? defaultColor?.label : defaultColor?.label;
   const weightText = locale === "en" ? weight?.labelEn : weight?.label;
 
-  if (product.bundle) {
+  if (product.bundle || product.sizes) {
     return (
       <Link
         href={`/products/${product.slug}`}
         className="mt-3 flex w-full items-center justify-center rounded-full bg-las-accent px-3 py-2.5 text-xs font-bold text-white hover:bg-las-accent-hover"
       >
-        {t("chooseCoffees")}
+        {t(product.bundle ? "chooseCoffees" : "chooseSize")}
       </Link>
     );
   }
