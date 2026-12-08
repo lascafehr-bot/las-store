@@ -64,7 +64,7 @@ export type Product = {
   deliveryCities?: string[];
   /** Which brewing recipe the page shows: "premium" (125 g coffees, 88 degrees) or "classic" (250 g coffees, 91 degrees). */
   brewStyle?: "premium" | "classic";
-  /** Not listed anywhere in the store; only reachable by its direct address (used for the 1 SAR payment test). */
+  /** Not listed and not for sale (its page can still be opened by its address, to review it before opening it). */
   hidden?: boolean;
 };
 
@@ -151,7 +151,7 @@ export const PRODUCTS: Product[] = [
       "جرانولا خاصة تُحضّر وتُحمّص داخل المقهى بعناية، بمزيج من الشوفان والمكسرات والبذور والفواكه المجففة، لتمنحك قوامًا مقرمشًا ونكهة متوازنة. خيار صحي ومغذٍ، مناسب للرياضيين ولوجبة الإفطار أو كوجبة خفيفة خلال اليوم.",
     descriptionEn:
       "A house granola prepared and roasted in the café, with oats, nuts, seeds, and dried fruit. Crisp texture and a balanced flavor. A nourishing option for breakfast or a snack.",
-    price: 26,
+    price: 27,
     category: "merch",
     image: "/products/las-granola/face.webp",
     images: [
@@ -167,6 +167,74 @@ export const PRODUCTS: Product[] = [
       "الوزن: 170 جم.",
     ],
     featured: true,
+  },
+  {
+    id: "glass-cup",
+    slug: "las-glass-cup",
+    name: "كاسة لاس الزجاجية",
+    nameEn: "LAS Glass Cup",
+    description: "كاسة زجاجية شفافة بشعار لاس، مناسبة للقهوة المثلجة والمشروبات الباردة.",
+    descriptionEn: "A clear glass cup with the LAS logo, made for iced coffee and cold drinks.",
+    price: 19,
+    category: "merch",
+    image: "/products/las-glass-cup/1.webp",
+    images: ["/products/las-glass-cup/1.webp", "/products/las-glass-cup/2.webp"],
+  },
+  {
+    // Not for sale yet: how many cups are in a pack has to be confirmed. Then add it to the description and remove "hidden".
+    id: "paper-cups",
+    slug: "las-paper-cups",
+    name: "أكواب لاس الورقية",
+    nameEn: "LAS Paper Cups",
+    description: "أكواب ورقية بشعار لاس للقهوة والمشروبات الساخنة.",
+    descriptionEn: "Paper cups with the LAS logo for coffee and hot drinks.",
+    price: 15,
+    category: "merch",
+    image: "/products/las-paper-cups/1.webp",
+    images: ["/products/las-paper-cups/1.webp", "/products/las-paper-cups/2.webp"],
+    hidden: true,
+  },
+  {
+    // Not for sale yet: the number of tea bags and the kind of tea have to be confirmed. Then remove "hidden".
+    id: "tea",
+    slug: "las-tea",
+    name: "شاي لاس",
+    nameEn: "LAS Tea",
+    description: "أكياس شاي لاس في عبوة زجاجية محكمة الإغلاق.",
+    descriptionEn: "LAS tea bags in a sealed glass jar.",
+    price: 25,
+    category: "merch",
+    image: "/products/las-tea/1.webp",
+    images: ["/products/las-tea/1.webp", "/products/las-tea/2.webp"],
+    hidden: true,
+  },
+  {
+    // Not for sale yet: it is frozen (-18 C) and Aramex does not carry perishables, so who delivers it has to be decided.
+    // Delivery is limited to Jeddah and Riyadh (the checkout enforces it). Remove "hidden" to open it.
+    id: "frozen-cookies",
+    slug: "las-frozen-cookies",
+    name: "كوكيز لاس المجمد",
+    nameEn: "LAS Frozen Cookies",
+    description: "كوكيز كلاسيك بالشوكولاتة، 6 قطع جاهزة للخبز. يُحفظ مجمّداً عند -18 درجة مئوية أو أقل.",
+    descriptionEn: "Classic chocolate chip cookies, 6 pieces. Keep frozen at -18 C or below.",
+    price: 45,
+    category: "merch",
+    image: "/products/las-frozen-cookies/1.webp",
+    images: ["/products/las-frozen-cookies/1.webp", "/products/las-frozen-cookies/2.webp", "/products/las-frozen-cookies/3.webp"],
+    specs: [
+      "6 قطع، الوزن الصافي 480 جرام (80 جرام للقطعة).",
+      "كوكيز كلاسيك بالشوكولاتة.",
+      "مسببات الحساسية: القمح والجلوتين، البيض، الحليب ومشتقاته.",
+      "يُحفظ مجمّداً عند -18 درجة مئوية أو أقل.",
+    ],
+    specsEn: [
+      "6 pieces, net weight 480 g (80 g each).",
+      "Classic chocolate chip cookies.",
+      "Allergens: wheat and gluten, egg, milk and dairy.",
+      "Keep frozen at -18 C or below.",
+    ],
+    deliveryCities: ["جدة", "الرياض"],
+    hidden: true,
   },
   {
     id: "3",
@@ -519,24 +587,19 @@ export const PRODUCTS: Product[] = [
     featured: true,
   },
   {
-    // The price is not decided yet: price 0 means it cannot be bought, and "hidden" keeps it out of the lists.
-    // Set the price and remove "hidden" to open it.
     id: "box-las",
     slug: "las-box",
     name: "LAS Box",
     nameEn: "LAS Box",
     description:
-      "اصنع بوكسك بنفسك.\n\nاختر محصول الربع (250 جرام) ومحصول الثمن (125 جرام) من محاصيلنا، ويصلك معهما كاسة زجاجية ومصاصة وأكواب ورقية واستيكرات لاس.",
+      "اصنع بوكسك بنفسك.\n\nاختر محصول الربع (250 جرام) ومحصول الثمن (125 جرام) من محاصيلنا، ويصلك معهما كاسة زجاجية ومصاصة وأكواب ورقية واستيكرات لاس.\n\nالصور للتوضيح، والمحاصيل حسب اختيارك.",
     descriptionEn:
-      "Build your own box.\n\nPick one 250 g coffee and one 125 g coffee from our selection, and receive them with a glass cup, a straw, paper cups and LAS stickers.",
-    price: 0,
+      "Build your own box.\n\nPick one 250 g coffee and one 125 g coffee from our selection, and receive them with a glass cup, a straw, paper cups and LAS stickers.\n\nPhotos are for illustration; the coffees are the ones you choose.",
+    price: 119,
+    oldPrice: 160,
     category: "bundles",
-    image: "/products/box-extras/glass.webp",
-    images: [
-      "/products/box-extras/glass.webp",
-      "/products/box-extras/straw.webp",
-      "/products/box-extras/stickers.webp",
-    ],
+    image: "/products/las-box/box.webp",
+    images: ["/products/las-box/box.webp", "/products/las-box/contents.webp"],
     bundle: {
       quarter: ["uganda-rwenzori", "hambela-natural", "monte-natural", "salvador-la-majada"],
       eighth: ["colombia-melo-yelo", "colombia-strawberry", "yemeni-premium"],
@@ -557,7 +620,7 @@ export const PRODUCTS: Product[] = [
       "4 paper cups.",
       "A set of LAS stickers.",
     ],
-    hidden: true,
+    featured: true,
   },
 ];
 

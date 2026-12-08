@@ -93,7 +93,7 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
 }
 
 function CatalogAddToCart({ product }: { product: Product }) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const name = getProductName(product, locale);
   const catalogPrice = getCatalogPrice(product);
   const defaultColor = product.colors?.[0];
@@ -101,6 +101,17 @@ function CatalogAddToCart({ product }: { product: Product }) {
   const colorLabel =
     locale === "en" ? defaultColor?.labelEn ?? defaultColor?.label : defaultColor?.label;
   const weightText = locale === "en" ? weight?.labelEn : weight?.label;
+
+  if (product.bundle) {
+    return (
+      <Link
+        href={`/products/${product.slug}`}
+        className="mt-3 flex w-full items-center justify-center rounded-full bg-las-accent px-3 py-2.5 text-xs font-bold text-white hover:bg-las-accent-hover"
+      >
+        {t("chooseCoffees")}
+      </Link>
+    );
+  }
 
   return (
     <AddToCartButton

@@ -24,7 +24,7 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
     const quantity = Number(raw.quantity);
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 99) throw new HttpError(400, "invalid_cart");
     const product = typeof raw.slug === "string" ? getProductBySlug(raw.slug) : undefined;
-    if (!product) throw new HttpError(400, "invalid_cart");
+    if (!product || product.hidden) throw new HttpError(400, "invalid_cart");
 
     let unit = product.price;
     if (isBeanProduct(product)) {

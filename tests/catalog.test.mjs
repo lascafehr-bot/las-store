@@ -215,36 +215,50 @@ test("the ready-made boxes show the recipe of their coffees (classic 91, premium
   assert.deepEqual(bySlug("las-premium-box").brewStyles, ["premium"]);
 });
 
-test("LAS Box: hidden and unpriced until the price is set, with its coffees to choose from", () => {
+test("LAS Box: open at 119 (was 160, 26% off), listed in the boxes, with its coffees to choose from", () => {
   const box = bySlug("las-box");
-  assert.equal(box.hidden, true);
-  assert.equal(box.price, 0);
-  assert.equal(box.category, "bundles");
-  assert.ok(!p.getProductsByCategory("bundles").some((x) => x.slug === "las-box"), "not listed yet");
+  assert.deepEqual([box.price, box.oldPrice, box.category, box.hidden ?? false], [119, 160, "bundles", false]);
+  assert.equal(p.discountPercent(box), 26);
+  assert.ok(p.getProductsByCategory("bundles").some((x) => x.slug === "las-box"));
+  assert.deepEqual(box.images, ["/products/las-box/box.webp", "/products/las-box/contents.webp"]);
   assert.deepEqual(box.bundle.quarter.map((x) => bySlug(x)?.weights?.[0]?.id), ["250g", "250g", "250g", "250g"]);
   assert.deepEqual(box.bundle.eighth.map((x) => bySlug(x)?.weights?.[0]?.id), ["125g", "125g", "125g"]);
   assert.equal(box.specs.length, box.specsEn.length);
-  assert.throws(() => store.priceItems([{ slug: "las-box", quantity: 1, picks: { quarter: "uganda-rwenzori", eighth: "yemeni-premium" } }]), /invalid_cart/, "cannot be bought without a price");
 });
 
 test("LAS Box: the server accepts only an allowed 250 g and 125 g coffee, and writes both on the order line", () => {
-  const box = bySlug("las-box");
-  box.price = 120; // the real price is not decided yet; the shared catalog copy is changed for this test only
-  try {
-    const ok = store.priceItems([{ slug: "las-box", quantity: 2, picks: { quarter: "uganda-rwenzori", eighth: "yemeni-premium" } }]);
-    assert.equal(ok.total, 240);
-    assert.equal(ok.items[0].options, "ربع: أوغندي - روينزوري - مجفف · ثمن: يمني - مجفف لاهوائي");
-    const bad = (picks) => assert.throws(() => store.priceItems([{ slug: "las-box", quantity: 1, picks }]), /invalid_cart/);
-    bad(undefined);
-    bad({});
-    bad({ quarter: "uganda-rwenzori" });
-    bad({ quarter: "yemeni-premium", eighth: "colombia-melo-yelo" }); // a 125 g coffee in the 250 g place
-    bad({ quarter: "uganda-rwenzori", eighth: "hambela-natural" }); // a 250 g coffee in the 125 g place
-    bad({ quarter: "las-mug", eighth: "yemeni-premium" }); // not a coffee of the box
-    bad({ quarter: { x: 1 }, eighth: 5 });
-  } finally {
-    box.price = 0;
+  const ok = store.priceItems([{ slug: "las-box", quantity: 2, price: 1, picks: { quarter: "uganda-rwenzori", eighth: "yemeni-premium" } }]);
+  assert.equal(ok.total, 238, "the server's price, and free delivery above 100");
+  assert.equal(ok.items[0].options, "ربع: أوغندي - روينزوري - مجفف · ثمن: يمني - مجفف لاهوائي");
+  const bad = (picks) => assert.throws(() => store.priceItems([{ slug: "las-box", quantity: 1, picks }]), /invalid_cart/);
+  bad(undefined);
+  bad({});
+  bad({ quarter: "uganda-rwenzori" });
+  bad({ quarter: "yemeni-premium", eighth: "colombia-melo-yelo" }); // a 125 g coffee in the 250 g place
+  bad({ quarter: "uganda-rwenzori", eighth: "hambela-natural" }); // a 250 g coffee in the 125 g place
+  bad({ quarter: "las-mug", eighth: "yemeni-premium" }); // not a coffee of the box
+  bad({ quarter: { x: 1 }, eighth: 5 });
+});
+
+test("granola is 27 SAR", () => {
+  assert.equal(bySlug("las-granola").price, 27);
+  assert.equal(store.priceItems([{ slug: "las-granola", quantity: 1 }]).total, 27 + 19);
+});
+
+test("the new products: glass cup on sale; paper cups, tea and frozen cookies are hidden and cannot be bought", () => {
+  const listed = p.getProductsByCategory("merch").map((x) => x.slug);
+  assert.ok(listed.includes("las-glass-cup"));
+  assert.deepEqual([bySlug("las-glass-cup").price, store.priceItems([{ slug: "las-glass-cup", quantity: 1 }]).total], [19, 38]);
+  for (const slug of ["las-paper-cups", "las-tea", "las-frozen-cookies"]) {
+    assert.equal(bySlug(slug).hidden, true, slug);
+    assert.ok(!listed.includes(slug), slug);
+    assert.throws(() => store.priceItems([{ slug, quantity: 1 }]), /invalid_cart/, slug);
   }
+  assert.deepEqual([bySlug("las-paper-cups").price, bySlug("las-tea").price, bySlug("las-frozen-cookies").price], [15, 25, 45]);
+  const cookies = bySlug("las-frozen-cookies");
+  assert.deepEqual(cookies.deliveryCities, ["جدة", "الرياض"]);
+  assert.deepEqual(dl.citiesAllowedFor(["las-frozen-cookies", "uganda-rwenzori"]), ["جدة", "الرياض"]);
+  assert.equal(cookies.specs.length, cookies.specsEn.length);
 });
 
 test("LAS Box weighs as a box for Aramex", () => {

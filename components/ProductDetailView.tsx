@@ -102,7 +102,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     router.push("/checkout");
   }
 
-  const canPurchase = selectedPrice > 0;
+  const canPurchase = selectedPrice > 0 && !product.hidden;
 
   // Recipes: a coffee shows its own; a ready-made box shows the recipe of its coffees; a build-your-own box shows the
   // recipe of each coffee the customer has picked (a coffee without a pour-over recipe, like Salvador, shows none).
@@ -320,6 +320,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
+        {product.hidden && <p className="text-sm font-semibold text-las-accent">{t("productSoon")}</p>}
         {canPurchase && needsPicks && <p className="text-sm text-las-accent">{t("pickBoth")}</p>}
         {canPurchase && (
           <div className="flex flex-col gap-3 sm:flex-row">
