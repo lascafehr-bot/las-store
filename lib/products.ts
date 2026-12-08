@@ -152,20 +152,20 @@ export const PRODUCTS: Product[] = [
     name: "جرانولا لاس",
     nameEn: "LAS Granola",
     description:
-      "جرانولا خاصة تُحضّر وتُحمّص داخل المقهى بعناية، بمزيج من الشوفان والمكسرات والبذور والفواكه المجففة، لتمنحك قوامًا مقرمشًا ونكهة متوازنة. خيار صحي ومغذٍ، مناسب للرياضيين ولوجبة الإفطار أو كوجبة خفيفة خلال اليوم.",
+      "جرانولا خاصة تُحضّر وتُحمّص داخل المقهى بعناية، بمزيج من الشوفان والعسل الطبيعي والمكسرات والبذور والفواكه المجففة، لتمنحك قوامًا مقرمشًا ونكهة متوازنة. خيار صحي ومغذٍ، مناسب للرياضيين ولوجبة الإفطار أو كوجبة خفيفة خلال اليوم.",
     descriptionEn:
-      "A house granola prepared and roasted in the café, with oats, nuts, seeds, and dried fruit. Crisp texture and a balanced flavor. A nourishing option for breakfast or a snack.",
+      "A house granola prepared and roasted in the café, with oats, natural honey, nuts, seeds, and dried fruit. Crisp texture and a balanced flavor. A nourishing option for breakfast or a snack.",
     price: 27,
     category: "merch",
-    image: "/products/las-granola/face.webp",
+    image: "/products/las-granola/granola-1.webp",
     images: [
-      "/products/las-granola/face.webp",
-      "/products/las-granola/granola-cloth.webp",
-      "/products/las-granola/granola-marble.webp",
+      "/products/las-granola/granola-1.webp",
+      "/products/las-granola/granola-2.webp",
+      "/products/las-granola/granola-3.webp",
     ],
     specs: [
       "التحضير: تُحضّر وتُحمّص داخل المقهى.",
-      "المكونات: الشوفان، المكسرات،زبيب.",
+      "المكونات: الشوفان، العسل الطبيعي، المكسرات، الزبيب.",
       "مناسبة للإفطار أو كوجبة خفيفة.",
       "الحفظ: تُحفظ في مكان بارد وجاف داخل عبوة محكمة الإغلاق.",
       "الوزن: 170 جم.",

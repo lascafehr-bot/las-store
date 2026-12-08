@@ -6,7 +6,6 @@ import { useLocale } from "@/components/LocaleProvider";
 import { CATEGORIES, type CategoryId } from "@/lib/config";
 import { getCategoryLabel } from "@/lib/i18n";
 
-const PREVIEW_COUNT = 4;
 
 export function CategoryPills() {
   const searchParams = useSearchParams();
@@ -51,4 +50,3 @@ function FilterLink({
   );
 }
 
-export { PREVIEW_COUNT };

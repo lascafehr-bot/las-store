@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { CategoryPills, PREVIEW_COUNT } from "@/components/CategoryPills";
+import { CategoryPills } from "@/components/CategoryPills";
 import { useLocale } from "@/components/LocaleProvider";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES, type CategoryId } from "@/lib/config";
@@ -29,9 +29,6 @@ export function StoreCatalog() {
             const products = productsForCategory(cat.id, locale);
             if (products.length === 0) return null;
 
-            const preview =
-              cat.id === "coffee" ? products : products.slice(0, PREVIEW_COUNT);
-
             return (
               <section key={cat.id}>
                 <div className="mb-8 flex items-center justify-between gap-4">
@@ -46,7 +43,7 @@ export function StoreCatalog() {
                   </Link>
                 </div>
                 <div className="grid grid-cols-2 gap-x-5 gap-y-10 lg:grid-cols-4 lg:gap-x-8">
-                  {preview.map((product, i) => (
+                  {products.map((product, i) => (
                     <ProductCard key={product.id} product={product} variant="compact" eager={sectionIndex === 0 && i < 4} />
                   ))}
                 </div>
