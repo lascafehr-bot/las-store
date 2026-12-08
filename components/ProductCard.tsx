@@ -7,6 +7,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { Price } from "@/components/Price";
 import { getProductDescription, getProductName } from "@/lib/i18n";
 import {
+  discountPercent,
   getCatalogPrice,
   getCatalogWeight,
   type Product,
@@ -20,7 +21,7 @@ type ProductCardProps = {
 };
 
 export function ProductCard({ product, variant = "default", eager = false }: ProductCardProps) {
-  const { locale } = useLocale();
+  const { locale, t } = useLocale();
   const name = getProductName(product, locale);
   const description = getProductDescription(product, locale);
   const catalogPrice = getCatalogPrice(product);
@@ -55,6 +56,11 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
         ) : null}
+        {discountPercent(product) > 0 && (
+          <span className="absolute left-3 top-3 bg-red-700 px-2 py-0.5 text-[11px] font-bold text-white">
+            {t("discountBadge").replace("{pct}", String(discountPercent(product)))}
+          </span>
+        )}
         {product.badge && (
           <span className="absolute right-3 top-3 bg-las-accent px-2 py-0.5 text-[10px] font-semibold text-white">
             {product.badge}

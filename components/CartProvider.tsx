@@ -67,6 +67,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
             quantity: qty,
             color: item.color,
             weight: item.weight,
+            picks: item.picks,
+            pickText: item.pickText,
             image: item.image,
           },
         ];

@@ -15,11 +15,11 @@ export function CategoryPills() {
 
   return (
     <nav className="flex flex-wrap gap-x-6 gap-y-2 pb-10" aria-label="Categories">
-      <FilterLink href="/" active={active === "all"} label={t("all")} />
+      <FilterLink href="/#products" active={active === "all"} label={t("all")} />
       {CATEGORIES.map((cat) => (
         <FilterLink
           key={cat.id}
-          href={`/?category=${cat.id}`}
+          href={`/?category=${cat.id}#products`}
           active={active === cat.id}
           label={getCategoryLabel(cat.id, locale, "pill")}
         />

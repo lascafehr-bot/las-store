@@ -10,13 +10,17 @@ import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { Price } from "@/components/Price";
 import { type CategoryId } from "@/lib/config";
+import { SAUDI_CITIES } from "@/lib/cities";
+import type { BrewStyle } from "@/lib/recipes";
 import {
   getCategoryLabel,
   getProductDescription,
   getProductName,
 } from "@/lib/i18n";
 import {
+  discountPercent,
   getBeanWeights,
+  getProductBySlug,
   hasKilogramOption,
   isBeanProduct,
   type Product,
@@ -39,6 +43,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     beanWeights.find((w) => (w.price ?? 0) > 0)?.id ?? beanWeights[0]?.id ?? "250g",
   );
   const [added, setAdded] = useState(false);
+  const [picks, setPicks] = useState({ quarter: "", eighth: "" });
 
   const name = getProductName(product, locale);
   const altName = locale === "en" ? product.name : product.nameEn;
@@ -69,7 +74,14 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
     setActiveImageIndex(0);
   }
 
+  const pickName = (slug: string) => {
+    const p = getProductBySlug(slug);
+    return p ? getProductName(p, locale) : "";
+  };
+  const needsPicks = Boolean(product.bundle) && !(picks.quarter && picks.eighth);
+
   function addToCart() {
+    if (needsPicks) return;
     addItem({
       slug: product.slug,
       name,
@@ -77,17 +89,40 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       image: activeImage,
       color: colorLabel,
       weight: isBean ? weightText : undefined,
+      picks: product.bundle ? picks : undefined,
+      pickText: product.bundle ? `${t("quarterWord")}: ${pickName(picks.quarter)} · ${t("eighthWord")}: ${pickName(picks.eighth)}` : undefined,
     });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);
   }
 
   function buyNow() {
+    if (needsPicks) return;
     addToCart();
     router.push("/checkout");
   }
 
   const canPurchase = selectedPrice > 0;
+
+  // Recipes: a coffee shows its own; a ready-made box shows the recipe of its coffees; a build-your-own box shows the
+  // recipe of each coffee the customer has picked (a coffee without a pour-over recipe, like Salvador, shows none).
+  const bundle = product.bundle;
+  const recipes: { style: BrewStyle; subtitle?: string }[] = isBean
+    ? product.brewStyle
+      ? [{ style: product.brewStyle }]
+      : []
+    : product.brewStyles
+      ? product.brewStyles.map((style) => ({ style }))
+      : bundle
+        ? (["quarter", "eighth"] as const).flatMap((key) => {
+            const picked = picks[key] ? getProductBySlug(picks[key]) : undefined;
+            return picked?.brewStyle ? [{ style: picked.brewStyle, subtitle: getProductName(picked, locale) }] : [];
+          })
+        : [];
+
+  const cityNames = product.deliveryCities
+    ?.map((ar) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar))
+    .join(locale === "en" ? " and " : " و");
 
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
@@ -152,10 +187,19 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         )}
 
         {selectedPrice > 0 ? (
-          <Price amount={selectedPrice} size="detail" hint={isBean ? weightText : undefined} oldAmount={product.oldPrice} />
+          <div className="flex flex-wrap items-center gap-3">
+            <Price amount={selectedPrice} size="detail" hint={isBean ? weightText : undefined} oldAmount={product.oldPrice} />
+            {discountPercent(product) > 0 && (
+              <span className="rounded-sm bg-red-700 px-2 py-0.5 text-xs font-bold text-white">
+                {t("discountBadge").replace("{pct}", String(discountPercent(product)))}
+              </span>
+            )}
+          </div>
         ) : isBean ? (
           <p className="text-xl font-semibold text-las-primary">{t("priceByWeight")}</p>
         ) : null}
+
+        {cityNames && <p className="text-sm font-medium text-red-700">{t("deliveryCitiesNote").replace("{cities}", cityNames)}</p>}
 
         {isBean && product.coffeeProfile ? (
           <CoffeeProfileSheet
@@ -200,6 +244,36 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
+        {bundle && (
+          <div className="space-y-5">
+            {(["quarter", "eighth"] as const).map((key) => (
+              <div key={key}>
+                <p className="mb-2 text-sm font-semibold text-las-primary">{t(key === "quarter" ? "pickQuarter" : "pickEighth")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {bundle[key].map((slug) => {
+                    const coffee = getProductBySlug(slug);
+                    if (!coffee) return null;
+                    const on = picks[key] === slug;
+                    return (
+                      <button
+                        key={slug}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => setPicks((current) => ({ ...current, [key]: slug }))}
+                        className={`rounded-sm border px-4 py-2 text-sm transition-colors ${
+                          on ? "border-las-primary bg-las-primary/5 text-las-primary" : "border-las-border text-las-muted hover:border-las-primary/40"
+                        }`}
+                      >
+                        {getProductName(coffee, locale)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
         {isBean && (
           <div>
             <h2 className="mb-3 text-sm font-semibold text-las-primary">{t("options")}</h2>
@@ -226,7 +300,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
-        {isBean && product.brewStyle && <BrewRecipe style={product.brewStyle} />}
+        {recipes.map((r, i) => (
+          <BrewRecipe key={`${r.style}-${i}-${r.subtitle ?? ""}`} style={r.style} subtitle={r.subtitle} />
+        ))}
 
         {specsList.length > 0 && !isBean && (
           <div className="border border-las-border bg-las-bg p-6">
@@ -244,19 +320,22 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
+        {canPurchase && needsPicks && <p className="text-sm text-las-accent">{t("pickBoth")}</p>}
         {canPurchase && (
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
               onClick={addToCart}
-              className="flex-1 rounded-sm border border-las-primary px-8 py-3.5 text-sm font-semibold text-las-primary transition-colors hover:bg-las-primary/5"
+              disabled={needsPicks}
+              className="flex-1 rounded-sm border border-las-primary px-8 py-3.5 text-sm font-semibold text-las-primary transition-colors hover:bg-las-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {added ? t("addedToCart") : t("addToCart")}
             </button>
             <button
               type="button"
               onClick={buyNow}
-              className="flex-1 rounded-sm bg-las-primary px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-las-primary-hover"
+              disabled={needsPicks}
+              className="flex-1 rounded-sm bg-las-primary px-8 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-las-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t("buyNow")}
             </button>

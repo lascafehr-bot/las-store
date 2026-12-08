@@ -1,3 +1,4 @@
+import type { BrewStyle } from "./recipes";
 import type { CategoryId } from "./config";
 
 export type ProductColor = {
@@ -55,6 +56,12 @@ export type Product = {
   oldPrice?: number;
   /** English version of `specs`. */
   specsEn?: string[];
+  /** A box whose coffees the customer picks: one 250 g coffee and one 125 g coffee, from these products (by slug). */
+  bundle?: { quarter: string[]; eighth: string[] };
+  /** Recipes shown on a ready-made box page (the coffees inside it). */
+  brewStyles?: BrewStyle[];
+  /** The only cities this product is delivered to (Arabic names from lib/cities.ts); the checkout warns and refuses other cities. */
+  deliveryCities?: string[];
   /** Which brewing recipe the page shows: "premium" (125 g coffees, 88 degrees) or "classic" (250 g coffees, 91 degrees). */
   brewStyle?: "premium" | "classic";
   /** Not listed anywhere in the store; only reachable by its direct address (used for the 1 SAR payment test). */
@@ -122,6 +129,15 @@ export const PRODUCTS: Product[] = [
       "يحافظ على حرارة المشروبات لأكثر من 3 ساعات.",
       "يحافظ على برودة المشروبات لأكثر من 6 ساعات.",
       "متوفر بلونين: الرمادي والبيج، بتدرجات تناسب الجميع.",
+      "مقبض (حلقة) علوي سهل الحمل.",
+    ],
+    specsEn: [
+      "Elegant, modern design.",
+      "Leak-proof lid with a safety button.",
+      "Keeps drinks hot for more than 3 hours.",
+      "Keeps drinks cold for more than 6 hours.",
+      "Available in two colors: grey and beige.",
+      "A top carry handle (loop) for easy carrying.",
     ],
     featured: true,
     badge: "جديد",
@@ -155,7 +171,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "3",
     slug: "hambela-natural",
-    name: "أثيوبيا - همبيلا - مجفف",
+    name: "أثيوبي - همبيلا - مجفف",
     nameEn: "Ethiopia — Hambela Natural",
     description:
       "من مرتفعات همبيلا في إثيوبيا، تنمو حبوب هذا المحصول في بيئة مثالية وارتفاعات شاهقة، ما يمنحها طابعًا عطريًا مميزًا ونكهات فاكهية زاهية تجمع بين اليوسفي والياسمين والزبيب، بحموضة منعشة وقوام مستدير ونهاية حلوة طويلة.",
@@ -180,6 +196,7 @@ export const PRODUCTS: Product[] = [
         ar: "يوسفي • ياسمين • زبيب",
         en: "Mandarin • jasmine • raisin",
       },
+      brew: { ar: "مناسب للـ V60 والإسبريسو", en: "Suitable for V60 and espresso" },
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 68 },
@@ -190,7 +207,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "4",
     slug: "salvador-la-majada",
-    name: "سلفادور - لاماجادا - مغسول",
+    name: "سلفادوري - لاماجادا - مغسول",
     nameEn: "Salvador — La Majada Washed",
     description:
       "من أراضي السلفادور، يأتي محصول لاماجادا بطابع غني يجمع بين حلاوة الكراميل وإيحاءات البندق المحمص، مع حمضية ناعمة وقوام ممتلئ يمنح الكوب عمقًا وتوازنًا واضحًا.",
@@ -202,7 +219,6 @@ export const PRODUCTS: Product[] = [
     images: [
       "/products/salvador-la-majada/d-1.webp",
     ],
-    brewStyle: "classic",
     coffeeProfile: {
       origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
       process: { ar: "مغسول", en: "Washed" },
@@ -227,7 +243,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "5",
     slug: "monte-natural",
-    name: "كولومبيا - مونتي - مجفف",
+    name: "كولومبي - مونتي - مجفف",
     nameEn: "Colombia — Monte Natural",
     description:
       "من كولومبيا، يأتي محصول مونتي بطابع فاكهي واضح وحلاوة متوازنة، مع إيحاءات الكرز وقوام ممتلئ يمنح الكوب حضورًا غنيًا ومتناسقًا.\n\nتخضع الحبوب للمعالجة المجففة، مما يبرز حلاوتها الطبيعية ويعزز طابعها الفاكهي، لتقدم كوبًا غنيًا وممتدًا بتوازن لطيف بين الحلاوة والفاكهية.",
@@ -265,7 +281,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "6",
     slug: "yemeni-premium",
-    name: "اليمن - مجفف لاهوائي",
+    name: "يمني - مجفف لاهوائي",
     nameEn: "Yemen — Natural Anaerobic",
     description:
       "من أعالي جبال اليمن، يأتي محصول يعكس تفرّد بيئته وطبيعة أرضه، بطابع غني ومتوازن يجمع بين حلاوة ناعمة وإيحاءات الفانيلا والفواكه الاستوائية، مع لمسات اللوز والزبيب ونهاية حلوة ممتدة.",
@@ -301,7 +317,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "7",
     slug: "colombia-strawberry",
-    name: "كولومبيا - كاستيلينا - إنفيوجن",
+    name: "كولومبي - كاستيلينا - إنفيوجن",
     nameEn: "Colombia — Castellina Infusion",
     description:
       "من قلب كولومبيا، يأتي هذا المحصول من سلالة Pink Bourbon بطابع فاكهي واضح، تبرز فيه حلاوة الفراولة ونضارة الخوخ، مع لمسات من الشعير وقوام ممتلئ ونهاية حلوة وممتدة.",
@@ -341,7 +357,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "8",
     slug: "colombia-melo-yelo",
-    name: "كولومبيا - ميلو يلو - إنفيوجن",
+    name: "كولومبي - ميلو يلو - إنفيوجن",
     nameEn: "Colombia — Melo Yelo Infusion",
     description:
       "من مرتفعات ويلا في كولومبيا، يأتي ميلو يلو بطابع فاكهي واضح وقوام ممتلئ. يُقطف بعناية، ثم يخضع لتخمير هوائي لمدة 12 ساعة، يليه تجفيف طبيعي بطيء لمدة 12–16 يومًا مع تقليب مستمر.\n\nوالنتيجة كوب غني بالحلاوة الطبيعية وإيحاءات الخوخ، بقوام ممتلئ وتوازن وامتداد مميز.",
@@ -377,7 +393,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "9",
     slug: "uganda-rwenzori",
-    name: "أوغندا - روينزوري - مجفف",
+    name: "أوغندي - روينزوري - مجفف",
     nameEn: "Uganda — Rwenzori Natural",
     description:
       "من أوغندا، يأتي محصول روينزوري بطابع غني ومتوازن، يجمع بين حلاوة العسل وإيحاءات الفواكه المجففة والكاكاو، مع قوام ممتلئ يمنح الكوب حضورًا واضحًا ونهاية متناسقة.",
@@ -420,6 +436,7 @@ export const PRODUCTS: Product[] = [
       "تجربة نكهات من حول العالم.\n\nرحلة بين مزارع القهوة وأصولها المختلفة، اخترنا لكم خلالها ثلاثة محاصيل مميزة من مناطق زراعية متنوعة، لتكتشفوا ثراء الإيحاءات واختلاف النكهات في كل فنجان.\n\nالسعر شامل الضريبة والتوصيل.\n\nClassic Origins. Distinctive Flavors.",
     descriptionEn:
       "A tasting trip around the world.\n\nA journey between coffee farms and their different origins. We chose three distinctive crops from different growing regions, so you can discover the richness of the notes and how the flavors change in every cup.\n\nThe price includes VAT and delivery.\n\nClassic Origins. Distinctive Flavors.",
+    brewStyles: ["classic"],
     price: 159,
     oldPrice: 248,
     category: "bundles",
@@ -433,7 +450,7 @@ export const PRODUCTS: Product[] = [
     ],
     specs: [
       "يضم البوكس ثلاثة محاصيل، بوزن 250 جرام لكل محصول:",
-      "إثيوبي (Ethiopian) – للقهوة المقطّرة.",
+      "إثيوبي (Ethiopian) – للقهوة المقطّرة والإسبريسو.",
       "كولومبي مونتي (Colombian Monte) – للقهوة المقطّرة.",
       "أوغندي (Ugandan) – للقهوة المقطّرة والإسبريسو.",
       "كاسة زجاجية.",
@@ -444,7 +461,7 @@ export const PRODUCTS: Product[] = [
     ],
     specsEn: [
       "The box holds three coffees, 250 g each:",
-      "Ethiopian – for filter coffee.",
+      "Ethiopian – for filter coffee and espresso.",
       "Colombian Monte – for filter coffee.",
       "Ugandan – for filter coffee and espresso.",
       "A glass cup.",
@@ -464,6 +481,7 @@ export const PRODUCTS: Product[] = [
       "تجربة قهوة استثنائية.\n\nمن محمصة لاس، اخترنا لكم مجموعة مميزة من أجود أنواع القهوة المختصة، لتعيشوا تجربة متنوعة تجمع بين النكهات الفريدة والمذاق الفاخر.\n\nالسعر شامل الضريبة والتوصيل.\n\nمن محمصتنا إلى فنجانكم… تجربة، تتذوقون بها العالم من خلال القهوة.",
     descriptionEn:
       "An exceptional coffee experience.\n\nFrom LAS roastery, we chose a distinctive selection of the finest specialty coffees, for a varied experience that brings together unique flavors and a luxurious taste.\n\nThe price includes VAT and delivery.\n\nFrom our roastery to your cup… an experience that lets you taste the world through coffee.",
+    brewStyles: ["premium"],
     price: 176,
     oldPrice: 256,
     category: "bundles",
@@ -499,6 +517,47 @@ export const PRODUCTS: Product[] = [
       "Mini cookies.",
     ],
     featured: true,
+  },
+  {
+    // The price is not decided yet: price 0 means it cannot be bought, and "hidden" keeps it out of the lists.
+    // Set the price and remove "hidden" to open it.
+    id: "box-las",
+    slug: "las-box",
+    name: "LAS Box",
+    nameEn: "LAS Box",
+    description:
+      "اصنع بوكسك بنفسك.\n\nاختر محصول الربع (250 جرام) ومحصول الثمن (125 جرام) من محاصيلنا، ويصلك معهما كاسة زجاجية ومصاصة وأكواب ورقية واستيكرات لاس.",
+    descriptionEn:
+      "Build your own box.\n\nPick one 250 g coffee and one 125 g coffee from our selection, and receive them with a glass cup, a straw, paper cups and LAS stickers.",
+    price: 0,
+    category: "bundles",
+    image: "/products/box-extras/glass.webp",
+    images: [
+      "/products/box-extras/glass.webp",
+      "/products/box-extras/straw.webp",
+      "/products/box-extras/stickers.webp",
+    ],
+    bundle: {
+      quarter: ["uganda-rwenzori", "hambela-natural", "monte-natural", "salvador-la-majada"],
+      eighth: ["colombia-melo-yelo", "colombia-strawberry", "yemeni-premium"],
+    },
+    specs: [
+      "ثمن (125 جرام): محصول من اختيارك.",
+      "ربع (250 جرام): محصول من اختيارك.",
+      "كاسة زجاجية.",
+      "مصاصة ستيل.",
+      "4 أكواب ورقية.",
+      "مجموعة استيكرات LAS.",
+    ],
+    specsEn: [
+      "One 125 g coffee of your choice.",
+      "One 250 g coffee of your choice.",
+      "A glass cup.",
+      "A steel straw.",
+      "4 paper cups.",
+      "A set of LAS stickers.",
+    ],
+    hidden: true,
   },
 ];
 
@@ -561,4 +620,10 @@ export function sortBeanProducts(products: Product[], locale: "ar" | "en"): Prod
       { sensitivity: "base" },
     );
   });
+}
+
+/** The discount in whole percent from the price before and after (0 when there is no earlier price). */
+export function discountPercent(product: { price: number; oldPrice?: number }): number {
+  const { price, oldPrice } = product;
+  return oldPrice && oldPrice > price && price > 0 ? Math.round(((oldPrice - price) / oldPrice) * 100) : 0;
 }

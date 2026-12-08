@@ -22,7 +22,7 @@ export function StoreCatalog() {
 
   if (active === "all") {
     return (
-      <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <div id="products" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
         <CategoryPills />
         <div className="space-y-16 sm:space-y-20">
           {CATEGORIES.map((cat, sectionIndex) => {
@@ -39,7 +39,7 @@ export function StoreCatalog() {
                     {getCategoryLabel(cat.id, locale, "section")}
                   </h2>
                   <Link
-                    href={`/?category=${cat.id}`}
+                    href={`/?category=${cat.id}#products`}
                     className="shrink-0 text-sm text-las-muted transition-colors hover:text-las-accent"
                   >
                     {t("viewAll")}
@@ -61,7 +61,7 @@ export function StoreCatalog() {
   const products = productsForCategory(active, locale);
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div id="products" className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <CategoryPills />
 
       {products.length === 0 ? (

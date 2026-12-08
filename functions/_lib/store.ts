@@ -6,7 +6,7 @@ import { formatAmount, gatewayLabel, INQUIRY_REQUEST_ERROR_CODES, inquirePayment
 import { notifyOrderSettled, type EmailOrder } from "./email";
 import type { ShippingOrder } from "./aramex";
 
-export type ClientItem = { slug: string; color?: string; weight?: string; quantity: number };
+export type ClientItem = { slug: string; color?: string; weight?: string; quantity: number; picks?: { quarter?: unknown; eighth?: unknown } };
 export type PricedItem = { name: string; unit_price: number; quantity: number; slug: string; options: string };
 
 export class HttpError extends Error {
@@ -34,7 +34,16 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
     }
     if (!(unit > 0)) throw new HttpError(400, "invalid_cart");
 
-    const options = [raw.color, raw.weight].filter((v) => typeof v === "string" && v).join(" · ");
+    let options = [raw.color, raw.weight].filter((v) => typeof v === "string" && v).join(" · ");
+    if (product.bundle) {
+      // Build-your-own box: exactly one allowed 250 g coffee and one allowed 125 g coffee; their names go on the order line.
+      const q = typeof raw.picks?.quarter === "string" ? raw.picks.quarter : "";
+      const e = typeof raw.picks?.eighth === "string" ? raw.picks.eighth : "";
+      const quarter = product.bundle.quarter.includes(q) ? getProductBySlug(q) : undefined;
+      const eighth = product.bundle.eighth.includes(e) ? getProductBySlug(e) : undefined;
+      if (!quarter || !eighth) throw new HttpError(400, "invalid_cart");
+      options = `ربع: ${quarter.name} · ثمن: ${eighth.name}`;
+    }
     return { name: product.name, unit_price: unit, quantity, slug: product.slug, options };
   });
   const subtotal = Math.round(priced.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) * 100) / 100;

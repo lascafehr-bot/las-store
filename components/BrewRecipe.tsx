@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { RECIPE_TEXT, recipeView, type BrewStyle } from "@/lib/recipes";
 
-export function BrewRecipe({ style }: { style: BrewStyle }) {
+export function BrewRecipe({ style, subtitle }: { style: BrewStyle; subtitle?: string }) {
   const { locale } = useLocale();
   const [drink, setDrink] = useState<"hot" | "cold">("hot");
   const text = RECIPE_TEXT[locale === "en" ? "en" : "ar"];
@@ -12,7 +12,8 @@ export function BrewRecipe({ style }: { style: BrewStyle }) {
 
   return (
     <div className="border border-las-border bg-las-bg p-6">
-      <h2 className="mb-4 text-sm font-bold text-las-primary">{text.title}</h2>
+      <h2 className={`text-sm font-bold text-las-primary ${subtitle ? "mb-1" : "mb-4"}`}>{text.title}</h2>
+      {subtitle && <p className="mb-4 text-xs text-las-muted">{subtitle}</p>}
       <div className="mb-4 flex gap-2" role="tablist">
         {(["hot", "cold"] as const).map((d) => (
           <button

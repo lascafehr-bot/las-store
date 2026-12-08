@@ -131,7 +131,9 @@ export function weightFromName(name: string): number | null {
 
 /** The gift boxes carry no weight in their name: an estimate for the whole boxed parcel (weigh a real box and adjust). */
 const BOX_KG = 1.5;
-export const boxWeightKg = (name: string): number | null => (/\bLAS (?:Classic|Premium) Box\b/i.test(name ?? "") ? BOX_KG : null);
+const OWN_BOX_KG = 1.3;
+export const boxWeightKg = (name: string): number | null =>
+  /\bLAS (?:Classic|Premium) Box\b/i.test(name ?? "") ? BOX_KG : /\bLAS Box\b/i.test(name ?? "") ? OWN_BOX_KG : null;
 
 /** Parcel weight: every item's weight x quantity, plus packaging, rounded UP to 0.01 kg (minimum 0.1 kg). */
 export function estimateWeightKg(env: Env, items: { product_name: string; quantity: number }[]): number {

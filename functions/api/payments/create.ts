@@ -2,7 +2,7 @@
 import { initiatePayment, formatAmount } from "../../_lib/alinmapay";
 import { requireEnv, type Env, type PagesFunction } from "../../_lib/env";
 import { billingCity } from "../../../lib/cities";
-import { buildNotes, isSaudiPoint, normalizeShortCode } from "../../../lib/delivery";
+import { buildNotes, citiesAllowedFor, cityIsAllowed, isSaudiPoint, normalizeShortCode } from "../../../lib/delivery";
 import { saudiMobile } from "../../../lib/phone";
 import {
   HttpError,
@@ -61,6 +61,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const point = isSaudiPoint(body.location) ? body.location : null;
 
     const { items, total } = priceItems(body.items);
+    // A product with a delivery area (e.g. frozen goods) only goes to its cities.
+    if (!cityIsAllowed(city, citiesAllowedFor(items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
 
     // Duplicate-payment guard: if this exact cart (same phone) was already paid, do not start another payment.
     const fingerprint = await checkoutFingerprint(phone, items, total);

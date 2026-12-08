@@ -20,15 +20,17 @@ await build({
     config: join(root, "lib/config.ts"),
     email: join(root, "functions/_lib/email.ts"),
     policies: join(root, "lib/policies.ts"),
+    create: join(root, "functions/api/payments/create.ts"),
   },
   bundle: true,
+  splitting: true,
   platform: "node",
   format: "esm",
   outdir,
   logLevel: "error",
 });
 const load = (n) => import(pathToFileURL(join(outdir, `${n}.js`)).href);
-const [p, rec, store, ax, dl, cfg, mail, pol] = await Promise.all([load("products"), load("recipes"), load("store"), load("aramex"), load("delivery"), load("config"), load("email"), load("policies")]);
+const [p, rec, store, ax, dl, cfg, mail, pol, createEp] = await Promise.all([load("products"), load("recipes"), load("store"), load("aramex"), load("delivery"), load("config"), load("email"), load("policies"), load("create")]);
 
 const bySlug = (slug) => p.getProductBySlug(slug);
 
@@ -64,7 +66,8 @@ test("the gallery photos are the new ones, in the order chosen", () => {
 
 test("the 125 g coffees use the premium recipe, the 250 g coffees the classic one", () => {
   for (const s of ["yemeni-premium", "colombia-strawberry", "colombia-melo-yelo"]) assert.equal(bySlug(s).brewStyle, "premium", s);
-  for (const s of ["uganda-rwenzori", "hambela-natural", "monte-natural", "salvador-la-majada"]) assert.equal(bySlug(s).brewStyle, "classic", s);
+  for (const s of ["uganda-rwenzori", "hambela-natural", "monte-natural"]) assert.equal(bySlug(s).brewStyle, "classic", s);
+  assert.equal(bySlug("salvador-la-majada").brewStyle, undefined, "Salvador is espresso only: no V60 recipe");
 });
 
 test("recipes: water temperature, hot and iced pours, in both languages", () => {
@@ -168,4 +171,135 @@ test("the shipping policy says Aramex and the SAR 100 / SAR 19 rule, in both lan
   assert.ok(ar.includes("أرامكس") && ar.includes("100") && ar.includes("19"));
   assert.ok(en.includes("Aramex") && en.includes("100") && en.includes("19"));
   assert.ok(!/مجاني لجميع الطلبات|free on all orders/i.test(ar + en), "the old 'free for everyone' line is gone");
+});
+
+test("bean names use the nationality: أثيوبي، كولومبي، أوغندي، سلفادوري، يمني", () => {
+  const names = Object.fromEntries(["hambela-natural", "salvador-la-majada", "monte-natural", "yemeni-premium", "colombia-strawberry", "colombia-melo-yelo", "uganda-rwenzori"].map((s) => [s, bySlug(s).name]));
+  assert.equal(names["hambela-natural"], "أثيوبي - همبيلا - مجفف");
+  assert.equal(names["salvador-la-majada"], "سلفادوري - لاماجادا - مغسول");
+  assert.equal(names["monte-natural"], "كولومبي - مونتي - مجفف");
+  assert.equal(names["yemeni-premium"], "يمني - مجفف لاهوائي");
+  assert.equal(names["colombia-strawberry"], "كولومبي - كاستيلينا - إنفيوجن");
+  assert.equal(names["colombia-melo-yelo"], "كولومبي - ميلو يلو - إنفيوجن");
+  assert.equal(names["uganda-rwenzori"], "أوغندي - روينزوري - مجفف");
+  for (const n of Object.values(names)) assert.ok(!/^(أثيوبيا|سلفادور|كولومبيا|اليمن|أوغندا) /.test(n), n);
+});
+
+test("brewing methods: Ugandan and Ethiopian take espresso and V60, Salvador espresso only", () => {
+  const brew = (s) => bySlug(s).coffeeProfile.brew;
+  assert.equal(brew("uganda-rwenzori").ar, "مناسب للـ V60 والإسبريسو");
+  assert.equal(brew("hambela-natural").ar, "مناسب للـ V60 والإسبريسو");
+  assert.equal(brew("hambela-natural").en, "Suitable for V60 and espresso");
+  assert.equal(brew("salvador-la-majada").ar, "إسبريسو");
+  assert.ok(bySlug("las-classic-box").specs.some((x) => x.includes("إثيوبي") && x.includes("الإسبريسو")));
+  assert.ok(bySlug("las-classic-box").specsEn.some((x) => x.includes("Ethiopian") && x.includes("espresso")));
+});
+
+test("the mug has a carry handle, in both languages", () => {
+  const mug = bySlug("las-mug");
+  assert.ok(mug.specs.some((x) => x.includes("مقبض")));
+  assert.ok(mug.specsEn.some((x) => x.includes("carry handle")));
+  assert.equal(mug.specs.length, mug.specsEn.length);
+});
+
+test("the discount is worked out from the price before and after", () => {
+  assert.equal(p.discountPercent(bySlug("las-classic-box")), 36);
+  assert.equal(p.discountPercent(bySlug("las-premium-box")), 31);
+  assert.equal(p.discountPercent(bySlug("uganda-rwenzori")), 0, "no earlier price, no badge");
+  assert.equal(p.discountPercent({ price: 100, oldPrice: 100 }), 0);
+  assert.equal(p.discountPercent({ price: 70, oldPrice: 100 }), 30);
+});
+
+test("the ready-made boxes show the recipe of their coffees (classic 91, premium 88)", () => {
+  assert.deepEqual(bySlug("las-classic-box").brewStyles, ["classic"]);
+  assert.deepEqual(bySlug("las-premium-box").brewStyles, ["premium"]);
+});
+
+test("LAS Box: hidden and unpriced until the price is set, with its coffees to choose from", () => {
+  const box = bySlug("las-box");
+  assert.equal(box.hidden, true);
+  assert.equal(box.price, 0);
+  assert.equal(box.category, "bundles");
+  assert.ok(!p.getProductsByCategory("bundles").some((x) => x.slug === "las-box"), "not listed yet");
+  assert.deepEqual(box.bundle.quarter.map((x) => bySlug(x)?.weights?.[0]?.id), ["250g", "250g", "250g", "250g"]);
+  assert.deepEqual(box.bundle.eighth.map((x) => bySlug(x)?.weights?.[0]?.id), ["125g", "125g", "125g"]);
+  assert.equal(box.specs.length, box.specsEn.length);
+  assert.throws(() => store.priceItems([{ slug: "las-box", quantity: 1, picks: { quarter: "uganda-rwenzori", eighth: "yemeni-premium" } }]), /invalid_cart/, "cannot be bought without a price");
+});
+
+test("LAS Box: the server accepts only an allowed 250 g and 125 g coffee, and writes both on the order line", () => {
+  const box = bySlug("las-box");
+  box.price = 120; // the real price is not decided yet; the shared catalog copy is changed for this test only
+  try {
+    const ok = store.priceItems([{ slug: "las-box", quantity: 2, picks: { quarter: "uganda-rwenzori", eighth: "yemeni-premium" } }]);
+    assert.equal(ok.total, 240);
+    assert.equal(ok.items[0].options, "ربع: أوغندي - روينزوري - مجفف · ثمن: يمني - مجفف لاهوائي");
+    const bad = (picks) => assert.throws(() => store.priceItems([{ slug: "las-box", quantity: 1, picks }]), /invalid_cart/);
+    bad(undefined);
+    bad({});
+    bad({ quarter: "uganda-rwenzori" });
+    bad({ quarter: "yemeni-premium", eighth: "colombia-melo-yelo" }); // a 125 g coffee in the 250 g place
+    bad({ quarter: "uganda-rwenzori", eighth: "hambela-natural" }); // a 250 g coffee in the 125 g place
+    bad({ quarter: "las-mug", eighth: "yemeni-premium" }); // not a coffee of the box
+    bad({ quarter: { x: 1 }, eighth: 5 });
+  } finally {
+    box.price = 0;
+  }
+});
+
+test("LAS Box weighs as a box for Aramex", () => {
+  assert.equal(ax.estimateWeightKg({}, [{ product_name: "LAS Box (ربع: أوغندي · ثمن: يمني)", quantity: 1 }]), 1.45);
+});
+
+test("products with a delivery area: the cart's cities are the cities every restricted item allows", () => {
+  const lookup = (slug) => ({ frozen: { deliveryCities: ["جدة", "الرياض"] }, ice: { deliveryCities: ["جدة"] }, coffee: {} })[slug];
+  assert.equal(dl.citiesAllowedFor(["coffee"], lookup), null);
+  assert.deepEqual(dl.citiesAllowedFor(["coffee", "frozen"], lookup), ["جدة", "الرياض"]);
+  assert.deepEqual(dl.citiesAllowedFor(["frozen", "ice"], lookup), ["جدة"]);
+  assert.deepEqual(dl.citiesAllowedFor(["unknown-slug"], lookup), null);
+  const allowed = ["جدة", "الرياض"];
+  for (const ok of ["جدة", "جده", " الرياض ", "Jeddah", "riyadh"]) assert.equal(dl.cityIsAllowed(ok, allowed), true, ok);
+  for (const no of ["الدمام", "مكة المكرمة", "Dammam", "", "قرية"]) assert.equal(dl.cityIsAllowed(no, allowed), false, no);
+  assert.equal(dl.cityIsAllowed("الدمام", null), true, "no restriction, any city");
+});
+
+test("the payment endpoint refuses a restricted product going to another city before touching the database", async () => {
+  const mug = bySlug("las-mug");
+  mug.deliveryCities = ["جدة", "الرياض"]; // the shared catalog copy is changed for this test only
+  const realFetch = globalThis.fetch;
+  const realError = console.error;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    throw new Error("must not be called");
+  };
+  console.error = () => {};
+  const env = {
+    ALINMAPAY_ENV: "sandbox", ALINMAPAY_MERCHANT_KEY: "ab".repeat(32), ALINMAPAY_TERMINAL_ID: "TERTEST1", ALINMAPAY_TERMINAL_PASSWORD: "pw-test",
+    ALINMAPAY_PAY_REQUEST_URL: "https://pg.alinmapay.com.sa/SB_Transactions/v2/payments/pay-request", ALINMAPAY_MERCHANT_IP: "203.0.113.9",
+    SITE_URL: "http://localhost:8788", SUPABASE_URL: "http://127.0.0.1:54321", SUPABASE_SERVICE_ROLE_KEY: "sb_secret_test",
+  };
+  const call = (city) =>
+    createEp.onRequestPost({
+      request: new Request("http://localhost:8788/api/payments/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ slug: "las-mug", quantity: 1, color: "رمادي" }], customer: { name: "T", phone: "0554789837" }, city, address: "حي الملقا" }),
+      }),
+      env,
+    });
+  try {
+    const res = await call("الدمام");
+    assert.equal(res.status, 400);
+    assert.deepEqual(await res.json(), { error: "city_not_allowed" });
+    assert.equal(calls, 0);
+    // an allowed city passes this check and goes on to the database (the fake refuses it, which proves the check let it through)
+    const next = await call("جدة");
+    assert.notDeepEqual(await next.json(), { error: "city_not_allowed" });
+    assert.ok(calls > 0);
+  } finally {
+    delete mug.deliveryCities;
+    globalThis.fetch = realFetch;
+    console.error = realError;
+  }
 });

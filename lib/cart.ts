@@ -6,6 +6,9 @@ export type CartItem = {
   quantity: number;
   color?: string;
   weight?: string;
+  /** For a build-your-own box: the chosen coffees (slugs) and their text in the language of the page. */
+  picks?: { quarter: string; eighth: string };
+  pickText?: string;
   image: string;
 };
 
@@ -15,12 +18,13 @@ export function getLineId(item: {
   slug: string;
   color?: string;
   weight?: string;
+  picks?: { quarter: string; eighth: string };
 }): string {
-  return [item.slug, item.color, item.weight].filter(Boolean).join(":");
+  return [item.slug, item.color, item.weight, item.picks ? `${item.picks.quarter}+${item.picks.eighth}` : ""].filter(Boolean).join(":");
 }
 
 export function cartItemOptions(item: CartItem): string {
-  return [item.color, item.weight].filter(Boolean).join(" · ");
+  return [item.color, item.weight, item.pickText].filter(Boolean).join(" · ");
 }
 
 export function cartTotal(items: CartItem[]): number {

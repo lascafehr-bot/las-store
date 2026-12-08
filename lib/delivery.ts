@@ -54,3 +54,29 @@ export const deliveryFee = (subtotal: number): number => (subtotal >= FREE_DELIV
 
 /** True for the order line that holds the fee (it must not count as a product, e.g. in the parcel's weight). */
 export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsWith("رسوم التوصيل");
+
+// ---- products delivered only to some cities (e.g. frozen goods) ------------------------------------------------------
+import { CITY_ALIASES, SAUDI_CITIES } from "./cities";
+import { getProductBySlug } from "./products";
+
+/** A city as the list names it (Arabic): handles the usual alternative spellings and the English names. */
+export function normalizeCity(city: string): string {
+  const c = (city ?? "").replace(/\s+/g, " ").trim();
+  const byAlias = CITY_ALIASES[c] ?? c;
+  return SAUDI_CITIES.find((x) => x.ar === byAlias || x.en.toLowerCase() === byAlias.toLowerCase())?.ar ?? byAlias;
+}
+
+/** The cities every restricted product in the cart can be delivered to, or null when nothing in the cart is restricted. */
+export function citiesAllowedFor(
+  slugs: string[],
+  lookup: (slug: string) => { deliveryCities?: string[] } | undefined = getProductBySlug,
+): string[] | null {
+  let allowed: string[] | null = null;
+  for (const slug of slugs) {
+    const only = lookup(slug)?.deliveryCities;
+    if (only?.length) allowed = allowed ? allowed.filter((c) => only.includes(c)) : [...only];
+  }
+  return allowed;
+}
+
+export const cityIsAllowed = (city: string, allowed: string[] | null): boolean => !allowed || allowed.includes(normalizeCity(city));

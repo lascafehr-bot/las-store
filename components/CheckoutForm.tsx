@@ -8,7 +8,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
 import { SAUDI_CITIES } from "@/lib/cities";
-import { deliveryFee, normalizeShortCode, type GeoPoint } from "@/lib/delivery";
+import { citiesAllowedFor, cityIsAllowed, deliveryFee, normalizeShortCode, type GeoPoint } from "@/lib/delivery";
 import { saudiMobile } from "@/lib/phone";
 import { saveLastOrder, type Order } from "@/lib/orders";
 
@@ -30,6 +30,12 @@ export function CheckoutForm() {
   const [locBusy, setLocBusy] = useState(false);
   const [locError, setLocError] = useState(false);
   const city = citySel === OTHER_CITY ? cityOther : citySel;
+  // Products with a delivery area (e.g. frozen goods): the order can only go to those cities.
+  const allowedCities = citiesAllowedFor(items.map((i) => i.slug));
+  const cityBlocked = Boolean(allowedCities && city.trim() && !cityIsAllowed(city, allowedCities));
+  const allowedNames = (allowedCities ?? [])
+    .map((ar) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar))
+    .join(locale === "en" ? " and " : " و");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
@@ -79,6 +85,11 @@ export function CheckoutForm() {
       return;
     }
 
+    if (cityBlocked) {
+      setError(t("onlyCities").replace("{cities}", allowedNames));
+      return;
+    }
+
     if (shortCode.trim() && !normalizeShortCode(shortCode)) {
       setError(t("errorShortCode"));
       return;
@@ -92,7 +103,7 @@ export function CheckoutForm() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          items: items.map(({ slug, color, weight, quantity }) => ({ slug, color, weight, quantity })),
+          items: items.map(({ slug, color, weight, quantity, picks }) => ({ slug, color, weight, quantity, picks })),
           customer: { name: name.trim(), phone: phone.trim(), email: email.trim() },
           city: city.trim(),
           address: address.trim(),
@@ -115,6 +126,8 @@ export function CheckoutForm() {
               ? t("errorPhone")
               : data?.error === "invalid_short_code"
                 ? t("errorShortCode")
+                : data?.error === "city_not_allowed"
+                  ? t("onlyCities").replace("{cities}", allowedNames)
                 : t("errorPayment"),
         );
         setSubmitting(false);
@@ -205,6 +218,11 @@ export function CheckoutForm() {
                 <option value={OTHER_CITY}>{t("otherCity")}</option>
               </select>
             </label>
+            {cityBlocked && (
+              <div role="alert" className="border border-red-300 bg-red-50 p-3 text-sm text-red-800 sm:col-span-2">
+                {t("onlyCities").replace("{cities}", allowedNames)}
+              </div>
+            )}
             {citySel === OTHER_CITY && (
               <label className="block">
                 <span className="mb-1 block text-sm font-medium">{t("otherCityLabel")}</span>
@@ -310,7 +328,7 @@ export function CheckoutForm() {
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || cityBlocked}
           className="w-full rounded-sm bg-las-primary py-3.5 text-sm font-semibold text-white hover:bg-las-primary-hover disabled:opacity-60"
         >
           {submitting ? t("confirming") : t("confirmOrder")}
