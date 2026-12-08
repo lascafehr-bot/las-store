@@ -19,7 +19,6 @@ export function CoffeeProfileSheet({ name, description, profile }: CoffeeProfile
   const processDescription = localized(profile.processDescription, locale);
   const roastNotes = localized(profile.roastNotes, locale);
   const brew = localized(profile.brew, locale);
-  const weight = localized(profile.weight, locale);
 
   return (
     <div className="space-y-8 bg-las-bg px-5 py-7 sm:px-7">
@@ -76,12 +75,6 @@ export function CoffeeProfileSheet({ name, description, profile }: CoffeeProfile
           <li className="text-sm leading-relaxed text-las-primary/85">
             <span className="font-semibold">{t("brewMethod")}: </span>
             {brew}
-          </li>
-        )}
-        {weight && (
-          <li className="text-sm leading-relaxed text-las-primary/85">
-            <span className="font-semibold">{t("weight")}: </span>
-            {weight}
           </li>
         )}
       </ul>

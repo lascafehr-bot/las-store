@@ -4,7 +4,7 @@
 // Nothing here is called automatically: the endpoints in functions/api/shipping/ call it when an admin asks for it.
 // Secrets are never logged, and request/response bodies are never logged.
 import { CITY_ALIASES, SAUDI_CITIES } from "../../lib/cities";
-import { isDeliveryFeeItem, readExtras } from "../../lib/delivery";
+import { isDeliveryFeeItem, isOwnDeliveryItem, readExtras } from "../../lib/delivery";
 import { isLocalHost, type Env } from "./env";
 
 const BASE = {
@@ -140,6 +140,7 @@ export function estimateWeightKg(env: Env, items: { product_name: string; quanti
   const fallback = num(env.ARAMEX_DEFAULT_ITEM_KG, 0.5);
   const total = (items ?? [])
     .filter((i) => !isDeliveryFeeItem(i.product_name)) // the delivery-fee line is money, not a parcel
+    .filter((i) => !isOwnDeliveryItem(i.product_name)) // delivered by LAS itself, not in the Aramex parcel
     .reduce((sum, i) => sum + (weightFromName(i.product_name) ?? boxWeightKg(i.product_name) ?? fallback) * Math.max(1, Number(i.quantity) || 1), 0);
   const kg = total + num(env.ARAMEX_PACKAGING_KG, 0.15);
   return Math.max(0.1, Math.ceil(kg * 100 - 1e-9) / 100);

@@ -1,6 +1,7 @@
 // POST /api/shipping/create — an active staff member creates the Aramex shipment for a PAID order.
 // Body: { orderNumber, weightKg?, city? }  (weightKg and city let the admin correct what Aramex rejected).
 // Safety: staff only, paid orders only, one shipment per order (claimed in the database), live Aramex only for live payments.
+import { carrierFor } from "../../../lib/delivery";
 import { AramexError, createShipment, loginHints, requireAramexEnv } from "../../_lib/aramex";
 import { notifyShipped } from "../../_lib/email";
 import type { Env, PagesFunction } from "../../_lib/env";
@@ -49,6 +50,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
     }
     // A test order (sandbox payment) must never create a real, billed Aramex shipment.
     if (env.ARAMEX_ENV === "production" && order.payment_gateway !== "alinmapay") return json({ error: "test_order_on_live_aramex" }, 409);
+
+    // Nothing for Aramex when every product in the order is one LAS delivers itself.
+    if (carrierFor((order.order_items ?? []).map((i) => i.product_name)) === "own") return json({ error: "own_delivery" }, 409);
 
     marker = `ARAMEX-PENDING-${crypto.randomUUID()}`;
     if (!(await claimShipment(env, orderNumber, marker))) {

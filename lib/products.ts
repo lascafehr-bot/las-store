@@ -58,10 +58,14 @@ export type Product = {
   specsEn?: string[];
   /** A box whose coffees the customer picks: one 250 g coffee and one 125 g coffee, from these products (by slug). */
   bundle?: { quarter: string[]; eighth: string[] };
+  /** Shows the espresso recipe (a coffee, or a box that holds espresso coffees). */
+  espresso?: boolean;
   /** Recipes shown on a ready-made box page (the coffees inside it). */
   brewStyles?: BrewStyle[];
   /** The only cities this product is delivered to (Arabic names from lib/cities.ts); the checkout warns and refuses other cities. */
   deliveryCities?: string[];
+  /** Delivered by LAS itself, never handed to Aramex (e.g. frozen goods). */
+  ownDelivery?: boolean;
   /** Which brewing recipe the page shows: "premium" (125 g coffees, 88 degrees) or "classic" (250 g coffees, 91 degrees). */
   brewStyle?: "premium" | "classic";
   /** Not listed and not for sale (its page can still be opened by its address, to review it before opening it). */
@@ -181,7 +185,6 @@ export const PRODUCTS: Product[] = [
     images: ["/products/las-glass-cup/1.webp", "/products/las-glass-cup/2.webp"],
   },
   {
-    // Not for sale yet: how many cups are in a pack has to be confirmed. Then add it to the description and remove "hidden".
     id: "paper-cups",
     slug: "las-paper-cups",
     name: "أكواب لاس الورقية",
@@ -192,25 +195,25 @@ export const PRODUCTS: Product[] = [
     category: "merch",
     image: "/products/las-paper-cups/1.webp",
     images: ["/products/las-paper-cups/1.webp", "/products/las-paper-cups/2.webp"],
-    hidden: true,
+    specs: ["12 كوب ورقي."],
+    specsEn: ["12 paper cups."],
   },
   {
-    // Not for sale yet: the number of tea bags and the kind of tea have to be confirmed. Then remove "hidden".
     id: "tea",
     slug: "las-tea",
     name: "شاي لاس",
     nameEn: "LAS Tea",
-    description: "أكياس شاي لاس في عبوة زجاجية محكمة الإغلاق.",
-    descriptionEn: "LAS tea bags in a sealed glass jar.",
+    description: "شاي مختص من لاس في أكياس، داخل عبوة زجاجية محكمة الإغلاق.",
+    descriptionEn: "LAS specialty tea bags in a sealed glass jar.",
     price: 25,
     category: "merch",
     image: "/products/las-tea/1.webp",
     images: ["/products/las-tea/1.webp", "/products/las-tea/2.webp"],
-    hidden: true,
+    specs: ["12 كيس شاي مختص."],
+    specsEn: ["12 specialty tea bags."],
   },
   {
-    // Not for sale yet: it is frozen (-18 C) and Aramex does not carry perishables, so who delivers it has to be decided.
-    // Delivery is limited to Jeddah and Riyadh (the checkout enforces it). Remove "hidden" to open it.
+    // Frozen: Aramex does not carry it, LAS delivers it itself, in Jeddah and Riyadh only (the checkout enforces it).
     id: "frozen-cookies",
     slug: "las-frozen-cookies",
     name: "كوكيز لاس المجمد",
@@ -234,7 +237,7 @@ export const PRODUCTS: Product[] = [
       "Keep frozen at -18 C or below.",
     ],
     deliveryCities: ["جدة", "الرياض"],
-    hidden: true,
+    ownDelivery: true,
   },
   {
     id: "3",
@@ -253,6 +256,7 @@ export const PRODUCTS: Product[] = [
       "/products/hambela-natural/d-2.webp",
     ],
     brewStyle: "classic",
+    espresso: true,
     coffeeProfile: {
       origin: { ar: "إثيوبيا — همبيلا", en: "Ethiopia — Hambela" },
       process: { ar: "مجفف", en: "Natural" },
@@ -287,6 +291,7 @@ export const PRODUCTS: Product[] = [
     images: [
       "/products/salvador-la-majada/d-1.webp",
     ],
+    espresso: true,
     coffeeProfile: {
       origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
       process: { ar: "مغسول", en: "Washed" },
@@ -337,7 +342,7 @@ export const PRODUCTS: Product[] = [
         ar: "فاكهية • حلاوة • كرز",
         en: "Fruity • sweetness • cherry",
       },
-      brew: { ar: "مناسب للـ V60 والإسبريسو", en: "Suitable for V60 and espresso" },
+      brew: { ar: "مناسب للـ V60", en: "Suitable for V60" },
       weight: { ar: "250 جم", en: "250g" },
     },
     weights: [
@@ -374,7 +379,7 @@ export const PRODUCTS: Product[] = [
         ar: "فانيلا • فواكه استوائية • لوز • زبيب",
         en: "Vanilla • tropical fruit • almond • raisin",
       },
-      brew: { ar: "مناسب للـ V60 والإسبريسو", en: "Suitable for V60 and espresso" },
+      brew: { ar: "مناسب للـ V60", en: "Suitable for V60" },
       weight: { ar: "125 جم", en: "125g" },
     },
     weights: [
@@ -450,7 +455,7 @@ export const PRODUCTS: Product[] = [
         ar: "فاكهية • خوخ",
         en: "Fruity • peach",
       },
-      brew: { ar: "مناسب للـ V60 والإسبريسو", en: "Suitable for V60 and espresso" },
+      brew: { ar: "مناسب للـ V60", en: "Suitable for V60" },
       weight: { ar: "125 جم", en: "125g" },
     },
     weights: [
@@ -475,6 +480,7 @@ export const PRODUCTS: Product[] = [
       "/products/uganda-rwenzori/d-2.webp",
     ],
     brewStyle: "classic",
+    espresso: true,
     coffeeProfile: {
       origin: { ar: "أوغندا", en: "Uganda" },
       process: { ar: "مجفف", en: "Natural" },
@@ -505,6 +511,7 @@ export const PRODUCTS: Product[] = [
     descriptionEn:
       "A tasting trip around the world.\n\nA journey between coffee farms and their different origins. We chose three distinctive crops from different growing regions, so you can discover the richness of the notes and how the flavors change in every cup.\n\nThe price includes VAT and delivery.\n\nClassic Origins. Distinctive Flavors.",
     brewStyles: ["classic"],
+    espresso: true,
     price: 159,
     oldPrice: 248,
     category: "bundles",
@@ -592,9 +599,9 @@ export const PRODUCTS: Product[] = [
     name: "LAS Box",
     nameEn: "LAS Box",
     description:
-      "اصنع بوكسك بنفسك.\n\nاختر محصول الربع (250 جرام) ومحصول الثمن (125 جرام) من محاصيلنا، ويصلك معهما كاسة زجاجية ومصاصة وأكواب ورقية واستيكرات لاس.\n\nالصور للتوضيح، والمحاصيل حسب اختيارك.",
+      "اصنع بوكسك بنفسك.\n\nاختر محصول الربع (250 جرام) ومحصول الثمن (125 جرام) من محاصيلنا، ويصلك معهما كاسة زجاجية ومصاصة وأكواب ورقية وكوكيز ميني واستيكرات لاس.\n\nالصور للتوضيح، والمحاصيل حسب اختيارك.",
     descriptionEn:
-      "Build your own box.\n\nPick one 250 g coffee and one 125 g coffee from our selection, and receive them with a glass cup, a straw, paper cups and LAS stickers.\n\nPhotos are for illustration; the coffees are the ones you choose.",
+      "Build your own box.\n\nPick one 250 g coffee and one 125 g coffee from our selection, and receive them with a glass cup, a straw, paper cups, mini cookies and LAS stickers.\n\nPhotos are for illustration; the coffees are the ones you choose.",
     price: 119,
     oldPrice: 160,
     category: "bundles",
@@ -611,6 +618,7 @@ export const PRODUCTS: Product[] = [
       "مصاصة ستيل.",
       "4 أكواب ورقية.",
       "مجموعة استيكرات LAS.",
+      "كوكيز ميني.",
     ],
     specsEn: [
       "One 125 g coffee of your choice.",
@@ -619,6 +627,7 @@ export const PRODUCTS: Product[] = [
       "A steel straw.",
       "4 paper cups.",
       "A set of LAS stickers.",
+      "Mini cookies.",
     ],
     featured: true,
   },
@@ -673,8 +682,9 @@ export function getOriginCountry(product: Product, locale: "ar" | "en"): string 
   return origin.split(/\s*[—–-]\s*/)[0]?.trim() || origin;
 }
 
+/** The coffee list alternates a 250 g coffee and a 125 g coffee until both run out (cheapest first within each size). */
 export function sortBeanProducts(products: Product[], locale: "ar" | "en"): Product[] {
-  return [...products].sort((a, b) => {
+  const sorted = [...products].sort((a, b) => {
     const priceCmp = getCatalogPrice(a) - getCatalogPrice(b);
     if (priceCmp !== 0) return priceCmp;
     return getOriginCountry(a, locale).localeCompare(
@@ -683,6 +693,14 @@ export function sortBeanProducts(products: Product[], locale: "ar" | "en"): Prod
       { sensitivity: "base" },
     );
   });
+  const eighths = sorted.filter((p) => p.weights?.[0]?.id === "125g");
+  const quarters = sorted.filter((p) => p.weights?.[0]?.id !== "125g");
+  const mixed: Product[] = [];
+  for (let i = 0; i < Math.max(quarters.length, eighths.length); i++) {
+    if (quarters[i]) mixed.push(quarters[i]);
+    if (eighths[i]) mixed.push(eighths[i]);
+  }
+  return mixed;
 }
 
 /** The discount in whole percent from the price before and after (0 when there is no earlier price). */

@@ -16,8 +16,8 @@ const ORDINAL_AR = ["الأولى", "الثانية", "الثالثة", "الر�
 const ORDINAL_EN = ["1st", "2nd", "3rd", "4th", "5th"];
 
 export const RECIPE_TEXT = {
-  ar: { title: "طريقة التحضير", hot: "ساخن", cold: "بارد" },
-  en: { title: "Brew recipe", hot: "Hot", cold: "Iced" },
+  ar: { title: "طريقة التحضير - V60", hot: "ساخن", cold: "بارد" },
+  en: { title: "Brew recipe - V60", hot: "Hot", cold: "Iced" },
 } as const;
 
 /** The recipe as plain rows and steps for one style, one drink (hot or iced) and one language. */
@@ -37,4 +37,36 @@ export function recipeView(style: BrewStyle, drink: "hot" | "cold", locale: Loca
     return `الصبة ${ORDINAL_AR[i]}: حتى ${p.toGram} جرام${last ? "" : `، ثم توقف ${p.waitSec} ثانية`}`;
   });
   return { rows, steps };
+}
+
+/** The espresso recipe (the same for every espresso coffee). */
+export function espressoView(locale: Locale): { title: string; rows: RecipeRow[]; method: string } {
+  if (locale === "en") {
+    return {
+      title: "Brew recipe - Espresso",
+      rows: [
+        { label: "Coffee dose", value: "18 g" },
+        { label: "Yield", value: "36 g" },
+        { label: "Extraction time", value: "30–33 seconds" },
+        { label: "Grind", value: "Espresso (200–400 microns)" },
+        { label: "Temperature", value: "93°C" },
+        { label: "Pressure", value: "9 bar" },
+        { label: "Water", value: "50–100 ppm of magnesium and calcium" },
+      ],
+      method: "Use espresso coffee with a fine, even grind. Set the machine to 93°C and 9 bar, and extract for 30–33 seconds to get 36 g.",
+    };
+  }
+  return {
+    title: "طريقة التحضير - إسبريسو",
+    rows: [
+      { label: "كمية القهوة", value: "18 جم" },
+      { label: "الناتج", value: "36 جم" },
+      { label: "وقت الاستخلاص", value: "30–33 ثانية" },
+      { label: "درجة الطحن", value: "إسبريسو (200–400 ميكرون)" },
+      { label: "الحرارة", value: "93° مئوية" },
+      { label: "الضغط", value: "9 بار" },
+      { label: "الماء", value: "50–100 جزء في المليون من المغنيسيوم والكالسيوم" },
+    ],
+    method: "استخدم قهوة مخصصة للإسبريسو بطحن ناعم ومتوازن، واضبط الماكينة على 93° و9 بار، واستخلص لمدة 30–33 ثانية للحصول على 36 جم.",
+  };
 }

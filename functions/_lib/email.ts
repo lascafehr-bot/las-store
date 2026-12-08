@@ -3,6 +3,7 @@
 //  - payment receipt to the customer when an order becomes `paid` and they gave an email
 // Everything here is best effort: callers must never let an email problem affect a payment.
 import { STORE_CONFIG } from "../../lib/config";
+import { carrierFor, type Carrier } from "../../lib/delivery";
 import type { Env } from "./env";
 import { formatAmount } from "./alinmapay";
 
@@ -54,6 +55,13 @@ function itemsText(order: EmailOrder): string {
   return (order.order_items ?? []).map((i) => `- ${i.product_name} x${i.quantity} = ${formatAmount(i.subtotal)}`).join("\n");
 }
 
+const DELIVERY_LINE: Record<Carrier, { ar: string; en: string }> = {
+  aramex: { ar: "سيصلك طلبك عبر أرامكس.", en: "Your order will be delivered by Aramex." },
+  own: { ar: "سنوصل طلبك بأنفسنا.", en: "We will deliver your order ourselves." },
+  both: { ar: "الكوكيز المجمد نوصله بأنفسنا، وباقي طلبك عبر أرامكس.", en: "We deliver the frozen cookies ourselves; the rest comes by Aramex." },
+};
+const carrierOf = (order: { order_items?: { product_name: string }[] }) => carrierFor((order.order_items ?? []).map((i) => i.product_name));
+
 const wrap = (inner: string) =>
   `<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:560px;margin:auto;color:#2b2118;line-height:1.6">${inner}</div>`;
 
@@ -73,13 +81,16 @@ export function buildOwnerEmail(order: EmailOrder, status: "paid" | "review", to
       `<b>العنوان:</b> ${escapeHtml(c.address)}</p>`
     : "<p>بيانات العميل غير متوفرة</p>";
   const notes = order.customer_notes ? `<p><b>ملاحظات العميل:</b> ${escapeHtml(order.customer_notes)}</p>` : "";
+  const ownText = carrierOf(order) === "aramex" ? "" : "تنبيه: في الطلب كوكيز مجمد، توصيله علينا (مو أرامكس).";
+  const ownNote = ownText ? `<p style="background:#fff3cd;padding:8px 12px;border-radius:6px"><b>${ownText}</b></p>` : "";
   const html = wrap(
     `<h2 style="margin:0 0 8px">${headline}</h2><p><b>رقم الطلب:</b> <span dir="ltr">${escapeHtml(order.order_number)}</span><br>` +
-      `<b>الإجمالي:</b> ${escapeHtml(money(order.total_amount))}</p>${reason}${itemsTable(order)}${customerBlock}${notes}`,
+      `<b>الإجمالي:</b> ${escapeHtml(money(order.total_amount))}</p>${reason}${ownNote}${itemsTable(order)}${customerBlock}${notes}`,
   );
   const text =
     `${headline}\nرقم الطلب: ${order.order_number}\nالإجمالي: ${formatAmount(order.total_amount)} SAR\n` +
     (paid ? "" : `السبب (الرمز): ${order.payment_response_code}\n`) +
+    (ownText ? `${ownText}\n` : "") +
     `${itemsText(order)}\n` +
     (c ? `الاسم: ${c.full_name}\nالجوال: ${c.phone}\nالبريد: ${c.email || "-"}\nالمدينة: ${c.city}\nالعنوان: ${c.address}\n` : "") +
     (order.customer_notes ? `ملاحظات: ${order.customer_notes}\n` : "");
@@ -89,13 +100,14 @@ export function buildOwnerEmail(order: EmailOrder, status: "paid" | "review", to
 /** Payment receipt for the customer. This is a receipt, NOT a tax invoice, and says so. */
 export function buildCustomerEmail(order: EmailOrder, to: string): Message {
   const name = order.customers?.full_name ?? "";
+  const delivery = DELIVERY_LINE[carrierOf(order)];
   const subject = `تم استلام دفعتك — Payment received ${order.order_number}`;
   const html = wrap(
     `<h2 style="margin:0 0 8px">شكراً ${escapeHtml(name)}، تم استلام دفعتك</h2>` +
       `<p style="margin:0 0 12px">Thank you${name ? `, ${escapeHtml(name)}` : ""}. Your payment was received.</p>` +
       `<p><b>رقم الطلب / Order number:</b> <span dir="ltr">${escapeHtml(order.order_number)}</span><br>` +
       `<b>الإجمالي / Total:</b> ${escapeHtml(money(order.total_amount))}</p>${itemsTable(order)}` +
-      `<p style="margin-top:14px">سيصلك طلبك عبر أرامكس. / Your order will be delivered by Aramex.</p>` +
+      `<p style="margin-top:14px">${delivery.ar} / ${delivery.en}</p>` +
       `<p style="margin-top:6px">سنتواصل معك لتأكيد التوصيل. للمتابعة عبر واتساب: ` +
       `<a href="https://wa.me/${STORE_CONFIG.whatsapp}">+${STORE_CONFIG.whatsapp}</a><br>` +
       `We will contact you to confirm delivery. WhatsApp: <a href="https://wa.me/${STORE_CONFIG.whatsapp}">+${STORE_CONFIG.whatsapp}</a></p>` +
@@ -104,13 +116,18 @@ export function buildCustomerEmail(order: EmailOrder, to: string): Message {
   );
   const text =
     `تم استلام دفعتك / Payment received\nرقم الطلب / Order: ${order.order_number}\nالإجمالي / Total: ${formatAmount(order.total_amount)} SAR\n` +
-    `${itemsText(order)}\nسيصلك طلبك عبر أرامكس. / Delivery by Aramex.\nواتساب / WhatsApp: +${STORE_CONFIG.whatsapp}\n` +
+    `${itemsText(order)}\n${delivery.ar} / ${delivery.en}\nواتساب / WhatsApp: +${STORE_CONFIG.whatsapp}\n` +
     `هذه رسالة تأكيد دفع وليست فاتورة ضريبية. / This is a payment confirmation, not a tax invoice.`;
   return { to, subject, html, text, replyTo: STORE_CONFIG.email };
 }
 
 /** "Your order has shipped" with the Aramex tracking number. */
-export function buildShippedEmail(order: { order_number: string; customers: { full_name: string } | null }, awb: string, to: string): Message {
+export function buildShippedEmail(
+  order: { order_number: string; customers: { full_name: string } | null; order_items?: { product_name: string }[] },
+  awb: string,
+  to: string,
+): Message {
+  const apart = carrierOf(order) === "both" ? "الكوكيز المجمد نوصله لك بأنفسنا بشكل منفصل. / We deliver the frozen cookies to you separately." : "";
   const name = order.customers?.full_name ?? "";
   const link = `https://www.aramex.com/track/results?ShipmentNumber=${encodeURIComponent(awb)}`;
   const subject = `تم شحن طلبك — Your order has shipped ${order.order_number}`;
@@ -120,11 +137,12 @@ export function buildShippedEmail(order: { order_number: string; customers: { fu
       `<p><b>رقم الطلب / Order number:</b> <span dir="ltr">${escapeHtml(order.order_number)}</span><br>` +
       `<b>رقم التتبع (أرامكس) / Aramex tracking number:</b> <span dir="ltr">${escapeHtml(awb)}</span></p>` +
       `<p><a href="${escapeHtml(link)}">تتبع شحنتك / Track your shipment</a></p>` +
+      (apart ? `<p>${apart}</p>` : "") +
       `<p style="font-size:12px;color:#777">للاستفسار راسلنا على / Questions: ${escapeHtml(STORE_CONFIG.email)}<br>${escapeHtml(STORE_CONFIG.companyName)}</p>`,
   );
   const text =
     `تم شحن طلبك / Your order has shipped\nرقم الطلب / Order: ${order.order_number}\nرقم التتبع (أرامكس) / Aramex tracking: ${awb}\n` +
-    `${link}\n${STORE_CONFIG.email}`;
+    `${link}\n${apart ? `${apart}\n` : ""}${STORE_CONFIG.email}`;
   return { to, subject, html, text, replyTo: STORE_CONFIG.email };
 }
 

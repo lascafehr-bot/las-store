@@ -202,7 +202,7 @@ export function CheckoutForm() {
 
         <section className="border border-las-border bg-las-bg p-6">
           <h2 className="mb-4 text-lg font-bold text-las-primary">{t("delivery")}</h2>
-          <DeliveryCard />
+          <DeliveryCard names={items.map((i) => i.name)} />
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("city")}</span>

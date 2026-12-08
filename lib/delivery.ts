@@ -57,7 +57,7 @@ export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsW
 
 // ---- products delivered only to some cities (e.g. frozen goods) ------------------------------------------------------
 import { CITY_ALIASES, SAUDI_CITIES } from "./cities";
-import { getProductBySlug } from "./products";
+import { PRODUCTS, getProductBySlug } from "./products";
 
 /** A city as the list names it (Arabic): handles the usual alternative spellings and the English names. */
 export function normalizeCity(city: string): string {
@@ -80,3 +80,18 @@ export function citiesAllowedFor(
 }
 
 export const cityIsAllowed = (city: string, allowed: string[] | null): boolean => !allowed || allowed.includes(normalizeCity(city));
+
+// ---- who delivers: Aramex, LAS itself, or both ------------------------------------------------------------------------
+/** True for an order line (Arabic or English name, with or without options) of a product LAS delivers itself. */
+export const isOwnDeliveryItem = (name: string): boolean =>
+  PRODUCTS.some((p) => p.ownDelivery && [p.name, p.nameEn].some((n) => n && (name ?? "").startsWith(n)));
+
+export type Carrier = "aramex" | "own" | "both";
+
+/** Who carries an order with these line names (the delivery-fee line does not count). */
+export function carrierFor(names: string[]): Carrier {
+  const goods = names.filter((n) => !isDeliveryFeeItem(n));
+  const own = goods.filter(isOwnDeliveryItem).length;
+  if (!own) return "aramex";
+  return own === goods.length ? "own" : "both";
+}

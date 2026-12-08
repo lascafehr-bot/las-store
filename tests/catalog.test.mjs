@@ -245,20 +245,47 @@ test("granola is 27 SAR", () => {
   assert.equal(store.priceItems([{ slug: "las-granola", quantity: 1 }]).total, 27 + 19);
 });
 
-test("the new products: glass cup on sale; paper cups, tea and frozen cookies are hidden and cannot be bought", () => {
+test("the new products are on sale: glass cup, 12 paper cups, 12 specialty tea bags, frozen cookies", () => {
   const listed = p.getProductsByCategory("merch").map((x) => x.slug);
-  assert.ok(listed.includes("las-glass-cup"));
-  assert.deepEqual([bySlug("las-glass-cup").price, store.priceItems([{ slug: "las-glass-cup", quantity: 1 }]).total], [19, 38]);
-  for (const slug of ["las-paper-cups", "las-tea", "las-frozen-cookies"]) {
-    assert.equal(bySlug(slug).hidden, true, slug);
-    assert.ok(!listed.includes(slug), slug);
-    assert.throws(() => store.priceItems([{ slug, quantity: 1 }]), /invalid_cart/, slug);
+  for (const [slug, price] of [["las-glass-cup", 19], ["las-paper-cups", 15], ["las-tea", 25], ["las-frozen-cookies", 45]]) {
+    assert.ok(listed.includes(slug), slug);
+    assert.equal(store.priceItems([{ slug, quantity: 1 }]).total, price + 19, slug);
   }
-  assert.deepEqual([bySlug("las-paper-cups").price, bySlug("las-tea").price, bySlug("las-frozen-cookies").price], [15, 25, 45]);
+  assert.deepEqual(bySlug("las-paper-cups").specsEn, ["12 paper cups."]);
+  assert.deepEqual(bySlug("las-tea").specsEn, ["12 specialty tea bags."]);
   const cookies = bySlug("las-frozen-cookies");
   assert.deepEqual(cookies.deliveryCities, ["جدة", "الرياض"]);
   assert.deepEqual(dl.citiesAllowedFor(["las-frozen-cookies", "uganda-rwenzori"]), ["جدة", "الرياض"]);
   assert.equal(cookies.specs.length, cookies.specsEn.length);
+  assert.ok(bySlug("las-box").specs.includes("كوكيز ميني.") && bySlug("las-box").specsEn.includes("Mini cookies."));
+});
+
+test("frozen cookies are delivered by LAS; everything else stays with Aramex", () => {
+  const cookies = "كوكيز لاس المجمد";
+  const coffee = "أوغندي - روينزوري - مجفف (250غم)";
+  assert.equal(dl.carrierFor([coffee, dl.DELIVERY_FEE_NAME]), "aramex");
+  assert.equal(dl.carrierFor([cookies, dl.DELIVERY_FEE_NAME]), "own");
+  assert.equal(dl.carrierFor(["LAS Frozen Cookies"]), "own");
+  assert.equal(dl.carrierFor([cookies, coffee]), "both");
+  assert.equal(dl.carrierFor(["LAS Box"]), "aramex", "the mini cookies in the box travel with the box");
+  // the Aramex parcel weighs only what Aramex carries
+  const line = (product_name) => ({ product_name, quantity: 1 });
+  assert.equal(ax.estimateWeightKg({}, [line(coffee), line(cookies)]), ax.estimateWeightKg({}, [line(coffee)]));
+});
+
+test("the emails say who delivers the frozen cookies", () => {
+  const order = (names) => ({
+    order_number: "LAS20261208AAAAAAAAAA", total_amount: 64, payment_response_code: "", customer_notes: "",
+    customers: { full_name: "Test", email: "c@example.test", phone: "0554789837", city: "Jeddah", address: "x" },
+    order_items: names.map((product_name) => ({ product_name, quantity: 1, unit_price: 45, subtotal: 45 })),
+  });
+  const own = mail.buildCustomerEmail(order(["كوكيز لاس المجمد"]), "c@example.test");
+  assert.ok(own.text.includes("We will deliver your order ourselves.") && !own.text.includes("Aramex"));
+  const both = mail.buildCustomerEmail(order(["كوكيز لاس المجمد", "أكواب لاس الورقية"]), "c@example.test");
+  assert.ok(both.html.includes("the rest comes by Aramex") && both.text.includes("the rest comes by Aramex"));
+  assert.ok(mail.buildOwnerEmail(order(["كوكيز لاس المجمد"]), "paid", "o@example.test").text.includes("توصيله علينا"));
+  assert.ok(!mail.buildOwnerEmail(order(["أكواب لاس الورقية"]), "paid", "o@example.test").text.includes("توصيله علينا"));
+  assert.ok(mail.buildShippedEmail(order(["كوكيز لاس المجمد", "أكواب لاس الورقية"]), "55000000000", "c@example.test").text.includes("separately"));
 });
 
 test("LAS Box weighs as a box for Aramex", () => {
@@ -315,5 +342,32 @@ test("the payment endpoint refuses a restricted product going to another city be
     delete mug.deliveryCities;
     globalThis.fetch = realFetch;
     console.error = realError;
+  }
+});
+
+test("brewing methods follow the owner's list: espresso, V60, or both", () => {
+  const brew = (x) => bySlug(x).coffeeProfile.brew.ar;
+  assert.equal(brew("salvador-la-majada"), "إسبريسو");
+  for (const x of ["colombia-melo-yelo", "yemeni-premium", "colombia-strawberry", "monte-natural"]) assert.equal(brew(x), "مناسب للـ V60", x);
+  for (const x of ["uganda-rwenzori", "hambela-natural"]) assert.equal(brew(x), "مناسب للـ V60 والإسبريسو", x);
+});
+
+test("the espresso recipe shows for Salvador, Uganda, Ethiopia and the Classic Box only", () => {
+  const withEspresso = p.PRODUCTS.filter((x) => x.espresso).map((x) => x.slug).sort();
+  assert.deepEqual(withEspresso, ["hambela-natural", "las-classic-box", "salvador-la-majada", "uganda-rwenzori"]);
+  const ar = rec.espressoView("ar");
+  const text = ar.rows.map((r) => r.label + " " + r.value).join(" | ") + " " + ar.method;
+  for (const part of ["18 جم", "36 جم", "30–33 ثانية", "200–400", "93°", "9 بار", "50–100"]) assert.ok(text.includes(part), part);
+  const en = rec.espressoView("en");
+  assert.ok(en.rows.some((r) => r.value === "93°C") && en.rows.some((r) => r.value === "9 bar"));
+  assert.equal(en.rows.length, ar.rows.length);
+});
+
+test("the coffee list alternates a 250 g and a 125 g coffee until the end", () => {
+  const coffees = p.PRODUCTS.filter((x) => x.category === "coffee" && !x.hidden);
+  for (const locale of ["ar", "en"]) {
+    const sizes = p.sortBeanProducts(coffees, locale).map((x) => x.weights[0].id);
+    assert.deepEqual(sizes, ["250g", "125g", "250g", "125g", "250g", "125g", "250g"], locale);
+    assert.equal(p.sortBeanProducts(coffees, locale).length, coffees.length);
   }
 });

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useCart } from "@/components/CartProvider";
+import { carrierFor } from "@/lib/delivery";
 import { useLocale } from "@/components/LocaleProvider";
 import { STORE_CONFIG } from "@/lib/config";
 import { formatPrice } from "@/lib/i18n";
@@ -11,6 +12,8 @@ import { cartItemOptions } from "@/lib/cart";
 import { buildFollowUpWhatsAppUrl, readLastOrder, type Order } from "@/lib/orders";
 
 type PaymentStatus = "checking" | "pending" | "paid" | "failed" | "cancelled" | "review" | "missing";
+
+const SHIPPED_BY = { aramex: "shippedByAramex", own: "shippedByUs", both: "deliveryMixed" } as const;
 
 export function OrderConfirmation() {
   const searchParams = useSearchParams();
@@ -190,7 +193,7 @@ export function OrderConfirmation() {
           <span>{t("total")}</span>
           <span>{formatPrice(order.total, locale)}</span>
         </div>
-        <p className="text-sm text-las-muted">{t("shippedByAramex")}</p>
+        <p className="text-sm text-las-muted">{t(SHIPPED_BY[carrierFor(order.items.map((i) => i.name))])}</p>
 
         <div className="border-t border-las-border pt-4 text-sm text-las-muted">
           <p>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BrewRecipe } from "@/components/BrewRecipe";
+import { BrewRecipe, EspressoRecipe } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -120,6 +120,16 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           })
         : [];
 
+  // The espresso recipe: a coffee or box marked for it, or each espresso coffee picked in a build-your-own box.
+  const espressoCards: (string | undefined)[] = bundle
+    ? (["quarter", "eighth"] as const).flatMap((key) => {
+        const picked = picks[key] ? getProductBySlug(picks[key]) : undefined;
+        return picked?.espresso ? [getProductName(picked, locale)] : [];
+      })
+    : product.espresso
+      ? [product.brewStyles ? t("espressoInBox") : undefined]
+      : [];
+
   const cityNames = product.deliveryCities
     ?.map((ar) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar))
     .join(locale === "en" ? " and " : " و");
@@ -199,7 +209,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           <p className="text-xl font-semibold text-las-primary">{t("priceByWeight")}</p>
         ) : null}
 
-        {cityNames && <p className="text-sm font-medium text-red-700">{t("deliveryCitiesNote").replace("{cities}", cityNames)}</p>}
+        {cityNames && <p className="text-sm font-medium text-red-700">{t("deliveryCitiesNote").replace("{cities}", cityNames)}{product.ownDelivery ? ` ${t("deliveryByUs")}.` : ""}</p>}
 
         {isBean && product.coffeeProfile ? (
           <CoffeeProfileSheet
@@ -302,6 +312,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
         {recipes.map((r, i) => (
           <BrewRecipe key={`${r.style}-${i}-${r.subtitle ?? ""}`} style={r.style} subtitle={r.subtitle} />
+        ))}
+
+        {espressoCards.map((subtitle) => (
+          <EspressoRecipe key={subtitle ?? "espresso"} subtitle={subtitle} />
         ))}
 
         {specsList.length > 0 && !isBean && (

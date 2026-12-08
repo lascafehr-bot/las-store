@@ -198,6 +198,7 @@ const SHIPMENT_ERRORS: Record<string, string> = {
   no_shipment: "لا توجد شحنة أرامكس لهذا الطلب.",
   test_order_on_live_aramex: "هذا طلب تجريبي، ولا يمكن إنشاء شحنة حقيقية له.",
   invalid_weight: "الوزن غير صحيح.",
+  own_delivery: "هذا الطلب توصيله علينا (كوكيز مجمد)، ما له شحنة أرامكس.",
   aramex_unavailable: "تعذّر الاتصال بأرامكس. حاول بعد قليل.",
   created_but_not_saved: "أُنشئت الشحنة في أرامكس لكن تعذّر حفظ رقمها. لا تنشئها مرة أخرى؛ تواصل مع المطوّر.",
 };
