@@ -60,8 +60,8 @@ test("the gallery photos are the new ones, in the order chosen", () => {
   assert.deepEqual(bySlug("uganda-rwenzori").images, ["/products/uganda-rwenzori/d-1.webp", "/products/uganda-rwenzori/d-2.webp"]);
   assert.deepEqual(bySlug("salvador-la-majada").images, ["/products/salvador-la-majada/d-1.webp", "/products/salvador-la-majada/d-2.webp", "/products/salvador-la-majada/d-3.webp"]);
   const mug = bySlug("las-mug");
-  assert.deepEqual(mug.colors.find((c) => c.id === "grey").images.map((x) => x.split("/").pop()), ["g-1-side.webp", "g-2-front.webp", "g-3-car.webp", "g-4-gym.webp"]);
-  assert.deepEqual(mug.colors.find((c) => c.id === "pink").images.map((x) => x.split("/").pop()), ["b-1-side.webp", "b-2-front.webp", "b-3-table.webp", "b-4-hand.webp"]);
+  assert.deepEqual(mug.colors.find((c) => c.id === "grey").images.map((x) => x.split("/").pop()), ["g-2-front.webp", "g-1-side.webp", "g-3-car.webp", "g-4-gym.webp"]);
+  assert.deepEqual(mug.colors.find((c) => c.id === "pink").images.map((x) => x.split("/").pop()), ["b-2-front.webp", "b-1-side.webp", "b-3-table.webp", "b-4-hand.webp"]);
 });
 
 test("the 125 g coffees use the premium recipe, the 250 g coffees the classic one", () => {
