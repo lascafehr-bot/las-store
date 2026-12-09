@@ -193,6 +193,8 @@ export const PRODUCTS: Product[] = [
       "/products/salvador-la-majada/face.png",
       "/products/salvador-la-majada/life-1.jpg",
       "/products/salvador-la-majada/life-2.jpg",
+      "/products/salvador-la-majada/life-3.jpg",
+      "/products/salvador-la-majada/life-4.jpg",
     ],
     coffeeProfile: {
       origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
