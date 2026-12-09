@@ -158,6 +158,7 @@ export const PRODUCTS: Product[] = [
       "/products/hambela-natural/face.png",
       "/products/hambela-natural/life-1.jpg",
       "/products/hambela-natural/life-2.jpg",
+      "/products/hambela-natural/kg.jpg",
     ],
     coffeeProfile: {
       origin: { ar: "إثيوبيا — همبيلا", en: "Ethiopia — Hambela" },
@@ -195,6 +196,7 @@ export const PRODUCTS: Product[] = [
       "/products/salvador-la-majada/life-2.jpg",
       "/products/salvador-la-majada/life-3.jpg",
       "/products/salvador-la-majada/life-4.jpg",
+      "/products/salvador-la-majada/kg.jpg",
     ],
     coffeeProfile: {
       origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
@@ -233,6 +235,7 @@ export const PRODUCTS: Product[] = [
       "/products/monte-natural/face.png",
       "/products/monte-natural/life-1.jpg",
       "/products/monte-natural/life-2.jpg",
+      "/products/monte-natural/kg.jpg",
     ],
     coffeeProfile: {
       origin: { ar: "كولومبيا", en: "Colombia" },
