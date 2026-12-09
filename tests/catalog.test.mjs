@@ -220,7 +220,7 @@ test("LAS Box: open at 119 (was 160, 26% off), listed in the boxes, with its cof
   assert.deepEqual([box.price, box.oldPrice, box.category, box.hidden ?? false], [119, 160, "bundles", false]);
   assert.equal(p.discountPercent(box), 26);
   assert.ok(p.getProductsByCategory("bundles").some((x) => x.slug === "las-box"));
-  assert.deepEqual(box.images, ["/products/las-box/box.webp", "/products/las-box/contents.webp"]);
+  assert.deepEqual(box.images, ["/products/las-box/box-2.webp", "/products/las-box/contents-2.webp"]);
   assert.deepEqual(box.bundle.quarter.map((x) => bySlug(x)?.weights?.[0]?.id), ["250g", "250g", "250g", "250g"]);
   assert.deepEqual(box.bundle.eighth.map((x) => bySlug(x)?.weights?.[0]?.id), ["125g", "125g", "125g"]);
   assert.equal(box.specs.length, box.specsEn.length);
@@ -384,5 +384,14 @@ test("paper cups: 20 per pack in two sizes, and the server wants one of them", (
   assert.equal(store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: "Large 12 oz" }]).total, 34);
   for (const weight of [undefined, "", "16 oz"]) {
     assert.throws(() => store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight }]), /invalid_cart/);
+  }
+});
+
+test("the 1 kg bag has its own photo for Salvador, Ethiopia and Monte", () => {
+  for (const slug of ["salvador-la-majada", "hambela-natural", "monte-natural"]) {
+    const kilo = bySlug(slug).weights.find((w) => w.id === "1kg");
+    assert.deepEqual(kilo.images, [`/products/${slug}/1kg.webp`], slug);
+    assert.ok(existsSync(join(root, "public", kilo.images[0])), slug);
+    assert.equal(bySlug(slug).weights.find((w) => w.id === "250g").images, undefined, "the 250 g photos stay as they were");
   }
 });

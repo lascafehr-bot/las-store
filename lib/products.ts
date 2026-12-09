@@ -286,7 +286,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 68 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 202 },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 202, images: ["/products/hambela-natural/1kg.webp"] },
     ],
     featured: true,
   },
@@ -325,7 +325,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 63 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 178 },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 178, images: ["/products/salvador-la-majada/1kg.webp"] },
     ],
     featured: true,
   },
@@ -363,7 +363,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 70 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 208 },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 208, images: ["/products/monte-natural/1kg.webp"] },
     ],
     featured: true,
   },
@@ -621,8 +621,8 @@ export const PRODUCTS: Product[] = [
     price: 119,
     oldPrice: 160,
     category: "bundles",
-    image: "/products/las-box/box.webp",
-    images: ["/products/las-box/box.webp", "/products/las-box/contents.webp"],
+    image: "/products/las-box/box-2.webp",
+    images: ["/products/las-box/box-2.webp", "/products/las-box/contents-2.webp"],
     bundle: {
       quarter: ["uganda-rwenzori", "hambela-natural", "monte-natural", "salvador-la-majada"],
       eighth: ["colombia-melo-yelo", "colombia-strawberry", "yemeni-premium"],
