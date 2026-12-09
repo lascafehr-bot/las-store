@@ -246,6 +246,7 @@ export const PRODUCTS: Product[] = [
       "6 قطع، الوزن الصافي 480 جرام (80 جرام للقطعة).",
       "كوكيز كلاسيك بالشوكولاتة.",
       "مسببات الحساسية: القمح والجلوتين، البيض، الحليب ومشتقاته.",
+      "القيم الغذائية لكل حبة (80 جرام): السعرات الحرارية 347، الدهون الكلية 24.3 جم، الدهون المشبعة 14.6 جم، الدهون المتحولة 0.2 جم، الكربوهيدرات الكلية 25.2 جم، السكريات الكلية 9.2 جم، الألياف الغذائية 2.3 جم، البروتين 3.4 جم.",
       "يُحفظ مجمّداً عند -18 درجة مئوية أو أقل.",
     ],
     specsEn: [
@@ -254,6 +255,7 @@ export const PRODUCTS: Product[] = [
       "6 pieces, net weight 480 g (80 g each).",
       "Classic chocolate chip cookies.",
       "Allergens: wheat and gluten, egg, milk and dairy.",
+      "Nutrition per cookie (80 g): calories 347, total fat 24.3 g, saturated fat 14.6 g, trans fat 0.2 g, total carbohydrates 25.2 g, total sugars 9.2 g, dietary fibre 2.3 g, protein 3.4 g.",
       "Keep frozen at -18 C or below.",
     ],
     deliveryCities: ["جدة", "الرياض"],

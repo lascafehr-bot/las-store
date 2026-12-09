@@ -415,3 +415,11 @@ test("tea has the new description; frozen cookies are 60 SAR with free delivery,
   assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]).total, 60 + 25);
   assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 2 }]).total, 120);
 });
+
+test("frozen cookies show the nutrition values from the label, in both languages", () => {
+  const c = bySlug("las-frozen-cookies");
+  const ar = c.specs.find((x) => x.startsWith("القيم الغذائية"));
+  const en = c.specsEn.find((x) => x.startsWith("Nutrition"));
+  for (const v of ["347", "24.3", "14.6", "0.2", "25.2", "9.2", "2.3", "3.4"]) assert.ok(ar.includes(v) && en.includes(v), v);
+  assert.equal(c.specs.length, c.specsEn.length);
+});
