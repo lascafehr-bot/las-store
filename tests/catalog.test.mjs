@@ -247,13 +247,14 @@ test("granola is 27 SAR", () => {
 
 test("the new products are on sale: glass cup, 12 paper cups, 12 specialty tea bags, frozen cookies", () => {
   const listed = p.getProductsByCategory("merch").map((x) => x.slug);
-  for (const [slug, price] of [["las-glass-cup", 19], ["las-tea", 25], ["las-frozen-cookies", 45]]) {
+  for (const [slug, price] of [["las-glass-cup", 19], ["las-tea", 25]]) {
     assert.ok(listed.includes(slug), slug);
     assert.equal(store.priceItems([{ slug, quantity: 1 }]).total, price + 19, slug);
   }
   assert.deepEqual(bySlug("las-paper-cups").specsEn, ["20 paper cups."]);
   assert.deepEqual(bySlug("las-tea").specsEn, ["12 specialty tea bags."]);
   const cookies = bySlug("las-frozen-cookies");
+  assert.equal(cookies.price, 60);
   assert.deepEqual(cookies.deliveryCities, ["جدة", "الرياض"]);
   assert.deepEqual(dl.citiesAllowedFor(["las-frozen-cookies", "uganda-rwenzori"]), ["جدة", "الرياض"]);
   assert.equal(cookies.specs.length, cookies.specsEn.length);
@@ -394,4 +395,23 @@ test("the 1 kg bag has its own photo for Salvador, Ethiopia and Monte", () => {
     assert.ok(existsSync(join(root, "public", kilo.images[0])), slug);
     assert.equal(bySlug(slug).weights.find((w) => w.id === "250g").images, undefined, "the 250 g photos stay as they were");
   }
+});
+
+test("tea has the new description; frozen cookies are 60 SAR with free delivery, 3 days", () => {
+  const tea = bySlug("las-tea");
+  assert.ok(tea.description.startsWith("مزيج حصري من") && tea.description.includes("ثلاثة أنواع مختارة"));
+  assert.ok(tea.descriptionEn.includes("three selected types"));
+  const cookies = bySlug("las-frozen-cookies");
+  assert.ok(cookies.specs.includes("التوصيل مجاني.") && cookies.specs.includes("التحضير والتوصيل خلال 3 أيام."));
+  assert.equal(cookies.specs.length, cookies.specsEn.length);
+  // cookies alone: no delivery fee, even under SAR 100
+  const alone = store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }]);
+  assert.equal(alone.total, 60);
+  assert.equal(alone.items.length, 1, "no fee line");
+  assert.equal(dl.deliveryFee(60, ["كوكيز لاس المجمد"]), 0);
+  // with cookies in the order there is no delivery fee at all, whatever else is in it
+  assert.equal(dl.deliveryFee(85, ["كوكيز لاس المجمد", "شاي لاس"]), 0);
+  assert.equal(dl.deliveryFee(25, ["شاي لاس"]), 19, "without cookies the usual rule stands");
+  assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]).total, 60 + 25);
+  assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 2 }]).total, 120);
 });

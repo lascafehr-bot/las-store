@@ -49,8 +49,9 @@ export const FREE_DELIVERY_FROM = 100;
 export const DELIVERY_FEE = 19;
 export const DELIVERY_FEE_NAME = "رسوم التوصيل / Delivery fee";
 
-/** The delivery fee for an order whose products add up to `subtotal`. */
-export const deliveryFee = (subtotal: number): number => (subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE);
+/** The delivery fee for an order whose products add up to `subtotal`. An order with frozen cookies (LAS's own delivery) never pays it. */
+export const deliveryFee = (subtotal: number, names?: string[]): number =>
+  names?.some((n) => isOwnDeliveryItem(n)) || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
 
 /** True for the order line that holds the fee (it must not count as a product, e.g. in the parcel's weight). */
 export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsWith("رسوم التوصيل");

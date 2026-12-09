@@ -5,9 +5,9 @@ import { FREE_DELIVERY_FROM, carrierFor, deliveryFee } from "@/lib/delivery";
 import { formatPrice } from "@/lib/i18n";
 
 /** The delivery line of an order summary (free / the fee) with a hint of how much more makes it free. */
-export function DeliveryRow({ subtotal }: { subtotal: number }) {
+export function DeliveryRow({ subtotal, names }: { subtotal: number; names: string[] }) {
   const { locale, t } = useLocale();
-  const fee = deliveryFee(subtotal);
+  const fee = deliveryFee(subtotal, names);
   const missing = Math.max(0, FREE_DELIVERY_FROM - subtotal);
 
   return (

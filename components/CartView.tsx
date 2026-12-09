@@ -89,10 +89,10 @@ export function CartView() {
             <span className="text-las-muted">{t("productsSubtotal")}</span>
             <span className="font-medium text-las-primary">{formatPrice(total, locale)}</span>
           </div>
-          <DeliveryRow subtotal={total} />
+          <DeliveryRow subtotal={total} names={items.map((i) => i.name)} />
           <div className="flex justify-between border-t border-las-border pt-2">
             <span className="font-bold text-las-primary">{t("total")}</span>
-            <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(total), locale)}</span>
+            <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(total, items.map((i) => i.name)), locale)}</span>
           </div>
         </div>
         <p className="mt-3 text-xs leading-relaxed text-las-muted">{t("checkoutNote")}</p>
