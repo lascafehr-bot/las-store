@@ -58,7 +58,7 @@ export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsW
 
 // ---- products delivered only to some cities (e.g. frozen goods) ------------------------------------------------------
 import { CITY_ALIASES, SAUDI_CITIES } from "./cities";
-import { PRODUCTS, getProductBySlug } from "./products";
+import { PRODUCTS, getCatalogPrice, getProductBySlug, type Product } from "./products";
 
 /** A city as the list names it (Arabic): handles the usual alternative spellings and the English names. */
 export function normalizeCity(city: string): string {
@@ -95,4 +95,22 @@ export function carrierFor(names: string[]): Carrier {
   const own = goods.filter(isOwnDeliveryItem).length;
   if (!own) return "aramex";
   return own === goods.length ? "own" : "both";
+}
+
+// ---- "add this to get free delivery" ----------------------------------------------------------------------------------
+/**
+ * Up to two products to offer in the cart: first the cheapest ones that reach free delivery on their own, then the
+ * dearest of the rest. Only products that can be added in one tap (no colour, size or box choices), that are not
+ * already in the cart and that go anywhere (so not the frozen cookies).
+ */
+export function freeDeliverySuggestions(subtotal: number, slugsInCart: string[], limit = 2): Product[] {
+  const missing = FREE_DELIVERY_FROM - subtotal;
+  if (missing <= 0) return [];
+  const price = (p: Product) => getCatalogPrice(p);
+  const offer = PRODUCTS.filter(
+    (p) => price(p) > 0 && p.category !== "bundles" && !p.bundle && !p.sizes && !p.colors && !p.ownDelivery && !p.deliveryCities && !slugsInCart.includes(p.slug),
+  );
+  const enough = offer.filter((p) => price(p) >= missing).sort((a, b) => price(a) - price(b));
+  const rest = offer.filter((p) => price(p) < missing).sort((a, b) => price(b) - price(a));
+  return [...enough, ...rest].slice(0, limit);
 }

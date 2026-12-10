@@ -386,7 +386,8 @@ test("paper cups: 20 per pack in two sizes, and the server wants one of them", (
     const r = store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: size.label, price: 1 }]);
     assert.equal(r.total, 15 + 19);
     assert.equal(r.items[0].options, size.label, "the order line says which size to pack");
-    assert.ok(existsSync(join(root, "public", size.images[0])), size.images[0]);
+    assert.deepEqual(size.images.slice(1), ["/products/las-paper-cups/stack-1.webp", "/products/las-paper-cups/stack-2.webp"], "both sizes show the stack photos after their own");
+    for (const img of size.images) assert.ok(existsSync(join(root, "public", img)), img);
   }
   assert.equal(store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: "Large 12 oz" }]).total, 34);
   for (const weight of [undefined, "", "16 oz"]) {

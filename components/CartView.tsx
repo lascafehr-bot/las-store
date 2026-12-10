@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/CartProvider";
 import { DeliveryRow } from "@/components/DeliverySummary";
+import { FreeDeliveryBar } from "@/components/FreeDeliveryBar";
 import { deliveryFee } from "@/lib/delivery";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
@@ -31,6 +32,7 @@ export function CartView() {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
       <div className="space-y-4">
+        <FreeDeliveryBar />
         {items.map((item) => (
           <article
             key={item.lineId}
@@ -89,7 +91,7 @@ export function CartView() {
             <span className="text-las-muted">{t("productsSubtotal")}</span>
             <span className="font-medium text-las-primary">{formatPrice(total, locale)}</span>
           </div>
-          <DeliveryRow subtotal={total} names={items.map((i) => i.name)} />
+          <DeliveryRow subtotal={total} names={items.map((i) => i.name)} hint={false} />
           <div className="flex justify-between border-t border-las-border pt-2">
             <span className="font-bold text-las-primary">{t("total")}</span>
             <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(total, items.map((i) => i.name)), locale)}</span>

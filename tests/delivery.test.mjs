@@ -149,3 +149,15 @@ test("the payment gateway gets an English billing city (it rejects Arabic: 615 I
   assert.equal(cities.billingCity(""), "Riyadh");
   assert.ok(/^[\x20-\x7e]+$/.test(cities.billingCity("مدينة".repeat(10))));
 });
+
+test("cart suggestions: one-tap products that are not in the cart, those that reach free delivery first", () => {
+  assert.deepEqual(d.freeDeliverySuggestions(100, []), [], "nothing to offer once delivery is free");
+  const near = d.freeDeliverySuggestions(78, []);
+  assert.equal(near.length, 2);
+  for (const p of near) assert.ok(p.price >= 22 || p.weights, p.slug);
+  const far = d.freeDeliverySuggestions(0, []);
+  for (const p of [...near, ...far, ...d.freeDeliverySuggestions(50, [])]) {
+    assert.ok(p.category !== "bundles" && !p.bundle && !p.sizes && !p.colors && !p.ownDelivery, p.slug);
+  }
+  assert.ok(!d.freeDeliverySuggestions(78, [near[0].slug]).some((p) => p.slug === near[0].slug), "never what is already there");
+});

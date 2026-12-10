@@ -215,8 +215,8 @@ export const PRODUCTS: Product[] = [
     category: "merch",
     image: "/products/las-paper-cups/small-9oz.webp",
     sizes: [
-      { id: "9oz", label: "صغير 9 أونص", labelEn: "Small 9 oz", images: ["/products/las-paper-cups/small-9oz.webp"] },
-      { id: "12oz", label: "كبير 12 أونص", labelEn: "Large 12 oz", images: ["/products/las-paper-cups/large-12oz.webp"] },
+      { id: "9oz", label: "صغير 9 أونص", labelEn: "Small 9 oz", images: ["/products/las-paper-cups/small-9oz.webp", "/products/las-paper-cups/stack-1.webp", "/products/las-paper-cups/stack-2.webp"] },
+      { id: "12oz", label: "كبير 12 أونص", labelEn: "Large 12 oz", images: ["/products/las-paper-cups/large-12oz.webp", "/products/las-paper-cups/stack-1.webp", "/products/las-paper-cups/stack-2.webp"] },
     ],
     specs: ["20 كوب ورقي."],
     specsEn: ["20 paper cups."],
