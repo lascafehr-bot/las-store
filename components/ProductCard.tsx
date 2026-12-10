@@ -53,6 +53,11 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
             {t("discountBadge").replace("{pct}", String(discountPercent(product)))}
           </span>
         )}
+        {product.ownDelivery && (
+          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-las-primary px-2.5 py-0.5 text-[10px] font-bold text-white sm:bottom-2 sm:px-3 sm:py-1 sm:text-xs">
+            {t("freeDeliveryBadge")}
+          </span>
+        )}
         {product.badge && (
           <span className="absolute right-3 top-3 bg-las-accent px-2 py-0.5 text-[10px] font-semibold text-white">
             {product.badge}
