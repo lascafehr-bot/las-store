@@ -155,11 +155,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
               className={
                 product.category === "coffee"
                   ? "object-cover"
-                  : product.slug === "las-granola"
+                  : product.slug === "las-granola" || product.slug === "las-mug"
                     ? "object-contain"
-                    : product.slug === "las-mug"
-                      ? "object-contain"
-                      : "object-contain p-6"
+                    : "object-contain p-6"
               }
               priority
               sizes="(max-width: 1024px) 100vw, 50vw"

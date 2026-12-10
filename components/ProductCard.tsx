@@ -32,11 +32,7 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
     <article className="group flex flex-col">
       <Link
         href={`/products/${product.slug}`}
-        className={`relative block aspect-square overflow-hidden bg-las-bg ${
-          product.category === "coffee" || product.slug === "las-granola" || product.slug === "las-mug"
-            ? ""
-            : "rounded-sm shadow-las"
-        }`}
+        className="relative block aspect-square overflow-hidden bg-las-bg"
       >
         {product.image ? (
           <Image
@@ -45,13 +41,9 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
             fill
             loading={eager ? "eager" : undefined}
             className={
-              product.slug === "las-granola"
+              product.category === "coffee" || product.slug === "las-granola" || product.slug === "las-mug"
                 ? "object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                : product.slug === "las-mug"
-                  ? "object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                  : product.category === "coffee"
-                    ? "object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                    : "object-contain p-4 transition-transform duration-500 group-hover:scale-[1.02]"
+                : "object-contain p-4 transition-transform duration-500 group-hover:scale-[1.02]"
             }
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
