@@ -438,3 +438,9 @@ test("tea shows how to prepare it: 250 ml, 3 to 5 minutes, one bag a cup", () =>
   for (const part of ["250 مل", "3 إلى 5 دقائق", "نصيحة لاس", "كيس واحد = كوب واحد"]) assert.ok(ar.includes(part), part);
   assert.ok(prep.steps.every((x) => x.en) && prep.tip.en && prep.note.en);
 });
+
+test("every coffee that can go in the box has a cut-out picture for it", () => {
+  const { quarter, eighth } = bySlug("las-box").bundle;
+  for (const slug of [...quarter, ...eighth]) assert.ok(existsSync(join(root, "public", "products", slug, "cutout.webp")), slug);
+  for (const f of ["cut-glass.webp", "cut-cups.webp"]) assert.ok(existsSync(join(root, "public", "products", "las-box", f)), f);
+});

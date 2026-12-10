@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BoxBuilder } from "@/components/BoxBuilder";
 import { BrewRecipe, EspressoRecipe, PreparationCard } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
@@ -94,7 +95,7 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
       slug: product.slug,
       name,
       price: selectedPrice,
-      image: activeImage,
+      image: product.bundle ? product.image : activeImage,
       color: colorLabel,
       weight: isBean ? weightText : sizeText,
       picks: product.bundle ? picks : undefined,
@@ -145,6 +146,23 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
   return (
     <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
       <div className="space-y-4">
+        {product.bundle && (
+          <>
+            {/* on one-column screens the details come after the box, so its name and price are repeated here */}
+            <div className="flex flex-wrap items-center justify-between gap-2 lg:hidden">
+              <p className="text-2xl font-bold text-las-primary">{name}</p>
+              <Price amount={selectedPrice} size="detail" oldAmount={product.oldPrice} />
+            </div>
+            <BoxBuilder
+              bundle={product.bundle}
+              picks={picks}
+              onPick={(slot, slug) => setPicks((current) => ({ ...current, [slot]: slug }))}
+              onAdd={addToCart}
+              added={added}
+            />
+            <p className="pt-4 text-sm font-semibold text-las-primary">{t("boxPhotos")}</p>
+          </>
+        )}
         <div className="relative aspect-square w-full overflow-hidden bg-las-bg">
           {activeImage ? (
             <Image
@@ -257,36 +275,6 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
                 </button>
               ))}
             </div>
-          </div>
-        )}
-
-        {bundle && (
-          <div className="space-y-5">
-            {(["quarter", "eighth"] as const).map((key) => (
-              <div key={key}>
-                <p className="mb-2 text-sm font-semibold text-las-primary">{t(key === "quarter" ? "pickQuarter" : "pickEighth")}</p>
-                <div className="flex flex-wrap gap-2">
-                  {bundle[key].map((slug) => {
-                    const coffee = getProductBySlug(slug);
-                    if (!coffee) return null;
-                    const on = picks[key] === slug;
-                    return (
-                      <button
-                        key={slug}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setPicks((current) => ({ ...current, [key]: slug }))}
-                        className={`rounded-sm border px-4 py-2 text-sm transition-colors ${
-                          on ? "border-las-primary bg-las-primary/5 text-las-primary" : "border-las-border text-las-muted hover:border-las-primary/40"
-                        }`}
-                      >
-                        {getProductName(coffee, locale)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
           </div>
         )}
 
