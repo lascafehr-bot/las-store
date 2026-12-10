@@ -44,6 +44,14 @@ export type ProductSize = {
   images: string[];
 };
 
+/** How to prepare a product that is not coffee (tea, ...), shown as its own card on the product page. */
+export type Preparation = {
+  title: LocalizedText;
+  steps: LocalizedText[];
+  tip?: LocalizedText;
+  note?: LocalizedText;
+};
+
 export type Product = {
   id: string;
   slug: string;
@@ -67,6 +75,7 @@ export type Product = {
   oldPrice?: number;
   /** English version of `specs`. */
   specsEn?: string[];
+  preparation?: Preparation;
   /** A box whose coffees the customer picks: one 250 g coffee and one 125 g coffee, from these products (by slug). */
   bundle?: { quarter: string[]; eighth: string[] };
   /** Shows the espresso recipe (a coffee, or a box that holds espresso coffees). */
@@ -227,6 +236,17 @@ export const PRODUCTS: Product[] = [
     images: ["/products/las-tea/1.webp", "/products/las-tea/2.webp"],
     specs: ["12 كيس شاي مختص."],
     specsEn: ["12 specialty tea bags."],
+    preparation: {
+      title: { ar: "طريقة تحضير شاي لاس", en: "How to make LAS Tea" },
+      steps: [
+        { ar: "سخّن 250 مل من الماء حتى الغليان.", en: "Bring 250 ml of water to the boil." },
+        { ar: "ضع كيس شاي لاس في الكوب.", en: "Put one LAS tea bag in the cup." },
+        { ar: "اسكب الماء الساخن فوق الكيس.", en: "Pour the hot water over the bag." },
+        { ar: "اتركه من 3 إلى 5 دقائق حتى تتجانس النكهات وتظهر رائحتها العطرية.", en: "Leave it for 3 to 5 minutes, until the flavours blend and the aroma comes out." },
+      ],
+      tip: { ar: "نصيحة لاس: اترك الشاي يتخمّر للمدة المناسبة حسب قوة النكهة التي تفضلها.", en: "LAS tip: let the tea steep as long as suits the strength you like." },
+      note: { ar: "كيس واحد = كوب واحد (250 مل).", en: "One bag = one cup (250 ml)." },
+    },
   },
   {
     // Frozen: Aramex does not carry it, LAS delivers it itself, in Jeddah and Riyadh only (the checkout enforces it).
@@ -234,8 +254,10 @@ export const PRODUCTS: Product[] = [
     slug: "las-frozen-cookies",
     name: "كوكيز لاس المجمد",
     nameEn: "LAS Frozen Cookies",
-    description: "كوكيز كلاسيك بالشوكولاتة، 6 قطع جاهزة للخبز. يُحفظ مجمّداً عند -18 درجة مئوية أو أقل.",
-    descriptionEn: "Classic chocolate chip cookies, 6 pieces. Keep frozen at -18 C or below.",
+    description:
+      "كوكيز لاس صار أقرب لك!\nعجينتنا الخاصة جاهزة للخبز، بمذاق غني وقوام مثالي يجمع بين الطراوة والقرمشة. فقط اخبزها واستمتع بلحظات كوكيز طازجة من فرنك.",
+    descriptionEn:
+      "LAS cookies are now closer to you!\nOur own dough, ready to bake: a rich taste and a perfect texture, soft and crisp. Just bake it and enjoy fresh cookies from your own oven.",
     price: 60,
     category: "merch",
     image: "/products/las-frozen-cookies/1.webp",
@@ -272,10 +294,11 @@ export const PRODUCTS: Product[] = [
       "From the Hambela highlands of Ethiopia, this coffee grows in an ideal setting at high altitude, with an aromatic character and bright fruit notes of mandarin, jasmine, and raisin, refreshing acidity, a round body, and a long sweet finish.",
     price: 68,
     category: "coffee",
-    image: "/products/hambela-natural/face.webp",
+    image: "/products/hambela-natural/q-1.webp",
     images: [
-      "/products/hambela-natural/d-1.webp",
-      "/products/hambela-natural/d-2.webp",
+      "/products/hambela-natural/q-1.webp",
+      "/products/hambela-natural/q-2.webp",
+      "/products/hambela-natural/q-3.webp",
     ],
     brewStyle: "classic",
     espresso: true,
@@ -294,7 +317,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 68 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 202, images: ["/products/hambela-natural/1kg.webp"] },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 202, images: ["/products/hambela-natural/k-1.webp", "/products/hambela-natural/k-2.webp", "/products/hambela-natural/k-3.webp"] },
     ],
     featured: true,
   },
@@ -309,11 +332,11 @@ export const PRODUCTS: Product[] = [
       "From El Salvador, La Majada has a rich character of caramel sweetness and roasted hazelnut, with soft acidity and a full body.",
     price: 63,
     category: "coffee",
-    image: "/products/salvador-la-majada/face.webp",
+    image: "/products/salvador-la-majada/q-1.webp",
     images: [
-      "/products/salvador-la-majada/d-1.webp",
-      "/products/salvador-la-majada/d-2.webp",
-      "/products/salvador-la-majada/d-3.webp",
+      "/products/salvador-la-majada/q-1.webp",
+      "/products/salvador-la-majada/q-2.webp",
+      "/products/salvador-la-majada/q-3.webp",
     ],
     espresso: true,
     coffeeProfile: {
@@ -333,7 +356,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 63 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 178, images: ["/products/salvador-la-majada/1kg.webp"] },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 178, images: ["/products/salvador-la-majada/k-1.webp", "/products/salvador-la-majada/k-2.webp", "/products/salvador-la-majada/k-3.webp"] },
     ],
     featured: true,
   },
@@ -348,10 +371,11 @@ export const PRODUCTS: Product[] = [
       "From Colombia, Monte has a clear fruit character and balanced sweetness, with cherry notes and a full body.\n\nThe beans are naturally processed, which brings out their sweetness and fruit, for a rich cup with a gentle balance of sweetness and fruit.",
     price: 70,
     category: "coffee",
-    image: "/products/monte-natural/face.webp",
+    image: "/products/monte-natural/q-1.webp",
     images: [
-      "/products/monte-natural/d-1.webp",
-      "/products/monte-natural/d-2.webp",
+      "/products/monte-natural/q-1.webp",
+      "/products/monte-natural/q-2.webp",
+      "/products/monte-natural/q-3.webp",
     ],
     brewStyle: "classic",
     coffeeProfile: {
@@ -371,7 +395,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 70 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 208, images: ["/products/monte-natural/1kg.webp"] },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 208, images: ["/products/monte-natural/k-1.webp", "/products/monte-natural/k-2.webp", "/products/monte-natural/k-3.webp"] },
     ],
     featured: true,
   },
@@ -386,9 +410,10 @@ export const PRODUCTS: Product[] = [
       "From the high mountains of Yemen, a coffee that reflects its place: rich and balanced, with soft sweetness, vanilla and tropical fruit, almond and raisin, and a long sweet finish.",
     price: 67,
     category: "coffee",
-    image: "/products/yemeni-premium/face.webp",
+    image: "/products/yemeni-premium/e-1.webp",
     images: [
-      "/products/yemeni-premium/d-1.webp",
+      "/products/yemeni-premium/e-1.webp",
+      "/products/yemeni-premium/e-2.webp",
     ],
     brewStyle: "premium",
     coffeeProfile: {
@@ -422,9 +447,10 @@ export const PRODUCTS: Product[] = [
       "From Colombia, this Pink Bourbon lot has a clear fruit character, with strawberry sweetness and peach freshness, barley notes, a full body, and a long sweet finish.",
     price: 70,
     category: "coffee",
-    image: "/products/colombia-strawberry/face.webp",
+    image: "/products/colombia-strawberry/e-1.webp",
     images: [
-      "/products/colombia-strawberry/d-1.webp",
+      "/products/colombia-strawberry/e-1.webp",
+      "/products/colombia-strawberry/e-2.webp",
     ],
     brewStyle: "premium",
     coffeeProfile: {
@@ -462,9 +488,10 @@ export const PRODUCTS: Product[] = [
       "From the Huila highlands of Colombia, Melo Yelo has a clear fruit character and a full body. It is picked with care, then aerobically fermented for 12 hours, then slow-dried naturally for 12–16 days with constant turning.\n\nThe cup is rich in natural sweetness and peach, with a full body, balance, and a distinct finish.",
     price: 61,
     category: "coffee",
-    image: "/products/colombia-melo-yelo/face.webp",
+    image: "/products/colombia-melo-yelo/e-1.webp",
     images: [
-      "/products/colombia-melo-yelo/d-1.webp",
+      "/products/colombia-melo-yelo/e-1.webp",
+      "/products/colombia-melo-yelo/e-2.webp",
     ],
     brewStyle: "premium",
     coffeeProfile: {
@@ -498,10 +525,11 @@ export const PRODUCTS: Product[] = [
       "From Uganda, Rwenzori has a rich, balanced character of honey sweetness, dried fruit, and cacao, with a full body and a clear, even finish.",
     price: 52,
     category: "coffee",
-    image: "/products/uganda-rwenzori/face.webp",
+    image: "/products/uganda-rwenzori/q-1.webp",
     images: [
-      "/products/uganda-rwenzori/d-1.webp",
-      "/products/uganda-rwenzori/d-2.webp",
+      "/products/uganda-rwenzori/q-1.webp",
+      "/products/uganda-rwenzori/q-2.webp",
+      "/products/uganda-rwenzori/q-3.webp",
     ],
     brewStyle: "classic",
     espresso: true,
@@ -521,7 +549,7 @@ export const PRODUCTS: Product[] = [
     },
     weights: [
       { id: "250g", label: "250غم", labelEn: "250g", price: 52 },
-      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 151 },
+      { id: "1kg", label: "1كغم", labelEn: "1kg", price: 151, images: ["/products/uganda-rwenzori/k-1.webp", "/products/uganda-rwenzori/k-2.webp", "/products/uganda-rwenzori/k-3.webp"] },
     ],
     featured: true,
   },
@@ -543,7 +571,7 @@ export const PRODUCTS: Product[] = [
     images: [
       "/products/las-classic-box/box.webp",
       "/products/box-extras/stickers.webp",
-      "/products/box-extras/straw.webp",
+      "/products/box-extras/straw-2.webp",
       "/products/box-extras/cookies-brownie.webp",
       "/products/box-extras/glass.webp",
     ],
@@ -589,7 +617,7 @@ export const PRODUCTS: Product[] = [
       "/products/las-premium-box/box.webp",
       "/products/las-premium-box/jars.webp",
       "/products/box-extras/stickers.webp",
-      "/products/box-extras/straw.webp",
+      "/products/box-extras/straw-2.webp",
       "/products/box-extras/cookies-brownie.webp",
       "/products/box-extras/glass.webp",
     ],
@@ -629,8 +657,8 @@ export const PRODUCTS: Product[] = [
     price: 119,
     oldPrice: 160,
     category: "bundles",
-    image: "/products/las-box/box-2.webp",
-    images: ["/products/las-box/box-2.webp", "/products/las-box/contents-2.webp"],
+    image: "/products/las-box/box-3.webp",
+    images: ["/products/las-box/box-3.webp", "/products/las-box/contents-2.webp"],
     bundle: {
       quarter: ["uganda-rwenzori", "hambela-natural", "monte-natural", "salvador-la-majada"],
       eighth: ["colombia-melo-yelo", "colombia-strawberry", "yemeni-premium"],

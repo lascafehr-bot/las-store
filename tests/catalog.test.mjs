@@ -57,8 +57,14 @@ test("coffee prices and weights are the ones set on 2026-11-29; three coffees no
 });
 
 test("the gallery photos are the new ones, in the order chosen", () => {
-  assert.deepEqual(bySlug("uganda-rwenzori").images, ["/products/uganda-rwenzori/d-1.webp", "/products/uganda-rwenzori/d-2.webp"]);
-  assert.deepEqual(bySlug("salvador-la-majada").images, ["/products/salvador-la-majada/d-1.webp", "/products/salvador-la-majada/d-2.webp", "/products/salvador-la-majada/d-3.webp"]);
+  for (const slug of ["uganda-rwenzori", "salvador-la-majada", "monte-natural", "hambela-natural"]) {
+    assert.deepEqual(bySlug(slug).images, [1, 2, 3].map((n) => `/products/${slug}/q-${n}.webp`), slug);
+    assert.equal(bySlug(slug).image, `/products/${slug}/q-1.webp`, "the card shows the first photo");
+  }
+  for (const slug of ["yemeni-premium", "colombia-strawberry", "colombia-melo-yelo"]) {
+    assert.deepEqual(bySlug(slug).images, [1, 2].map((n) => `/products/${slug}/e-${n}.webp`), slug);
+    assert.equal(bySlug(slug).image, `/products/${slug}/e-1.webp`, slug);
+  }
   const mug = bySlug("las-mug");
   assert.deepEqual(mug.colors.find((c) => c.id === "grey").images.map((x) => x.split("/").pop()), ["g-2-front.webp", "g-1-side.webp", "g-3-car.webp", "g-4-gym.webp"]);
   assert.deepEqual(mug.colors.find((c) => c.id === "pink").images.map((x) => x.split("/").pop()), ["b-2-front.webp", "b-1-side.webp", "b-3-table.webp", "b-4-hand.webp"]);
@@ -220,7 +226,7 @@ test("LAS Box: open at 119 (was 160, 26% off), listed in the boxes, with its cof
   assert.deepEqual([box.price, box.oldPrice, box.category, box.hidden ?? false], [119, 160, "bundles", false]);
   assert.equal(p.discountPercent(box), 26);
   assert.ok(p.getProductsByCategory("bundles").some((x) => x.slug === "las-box"));
-  assert.deepEqual(box.images, ["/products/las-box/box-2.webp", "/products/las-box/contents-2.webp"]);
+  assert.deepEqual(box.images, ["/products/las-box/box-3.webp", "/products/las-box/contents-2.webp"]);
   assert.deepEqual(box.bundle.quarter.map((x) => bySlug(x)?.weights?.[0]?.id), ["250g", "250g", "250g", "250g"]);
   assert.deepEqual(box.bundle.eighth.map((x) => bySlug(x)?.weights?.[0]?.id), ["125g", "125g", "125g"]);
   assert.equal(box.specs.length, box.specsEn.length);
@@ -388,12 +394,12 @@ test("paper cups: 20 per pack in two sizes, and the server wants one of them", (
   }
 });
 
-test("the 1 kg bag has its own photo for Salvador, Ethiopia and Monte", () => {
-  for (const slug of ["salvador-la-majada", "hambela-natural", "monte-natural"]) {
+test("every 1 kg bag has its own three photos", () => {
+  for (const slug of ["uganda-rwenzori", "salvador-la-majada", "monte-natural", "hambela-natural"]) {
     const kilo = bySlug(slug).weights.find((w) => w.id === "1kg");
-    assert.deepEqual(kilo.images, [`/products/${slug}/1kg.webp`], slug);
-    assert.ok(existsSync(join(root, "public", kilo.images[0])), slug);
-    assert.equal(bySlug(slug).weights.find((w) => w.id === "250g").images, undefined, "the 250 g photos stay as they were");
+    assert.deepEqual(kilo.images, [1, 2, 3].map((n) => `/products/${slug}/k-${n}.webp`), slug);
+    for (const img of kilo.images) assert.ok(existsSync(join(root, "public", img)), img);
+    assert.equal(bySlug(slug).weights.find((w) => w.id === "250g").images, undefined, "250 g uses the product's own photos");
   }
 });
 
@@ -422,4 +428,12 @@ test("frozen cookies show the nutrition values from the label, in both languages
   const en = c.specsEn.find((x) => x.startsWith("Nutrition"));
   for (const v of ["347", "24.3", "14.6", "0.2", "25.2", "9.2", "2.3", "3.4"]) assert.ok(ar.includes(v) && en.includes(v), v);
   assert.equal(c.specs.length, c.specsEn.length);
+});
+
+test("tea shows how to prepare it: 250 ml, 3 to 5 minutes, one bag a cup", () => {
+  const prep = bySlug("las-tea").preparation;
+  assert.equal(prep.steps.length, 4);
+  const ar = [...prep.steps.map((x) => x.ar), prep.tip.ar, prep.note.ar].join(" ");
+  for (const part of ["250 مل", "3 إلى 5 دقائق", "نصيحة لاس", "كيس واحد = كوب واحد"]) assert.ok(ar.includes(part), part);
+  assert.ok(prep.steps.every((x) => x.en) && prep.tip.en && prep.note.en);
 });

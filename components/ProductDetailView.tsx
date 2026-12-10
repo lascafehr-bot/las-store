@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BrewRecipe, EspressoRecipe } from "@/components/BrewRecipe";
+import { BrewRecipe, EspressoRecipe, PreparationCard } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -346,6 +346,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         {espressoCards.map((subtitle) => (
           <EspressoRecipe key={subtitle ?? "espresso"} subtitle={subtitle} />
         ))}
+
+        {product.preparation && <PreparationCard preparation={product.preparation} />}
 
         {specsList.length > 0 && !isBean && (
           <div className="border border-las-border bg-las-bg p-6">
