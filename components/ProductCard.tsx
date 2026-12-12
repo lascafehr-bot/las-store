@@ -54,7 +54,7 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
           </span>
         )}
         {product.ownDelivery && (
-          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-las-primary px-2.5 py-0.5 text-[10px] font-bold text-white sm:bottom-2 sm:px-3 sm:py-1 sm:text-xs">
+          <span className="absolute bottom-1 left-1/2 w-max max-w-[94%] -translate-x-1/2 whitespace-pre-line rounded-2xl bg-las-primary px-3 py-1 text-center text-[10px] font-bold leading-snug text-white sm:bottom-2 sm:text-xs">
             {t("freeDeliveryBadge")}
           </span>
         )}

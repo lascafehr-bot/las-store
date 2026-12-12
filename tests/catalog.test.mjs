@@ -253,11 +253,13 @@ test("granola is 27 SAR", () => {
 
 test("the new products are on sale: glass cup, 12 paper cups, 12 specialty tea bags, frozen cookies", () => {
   const listed = p.getProductsByCategory("merch").map((x) => x.slug);
-  for (const [slug, price] of [["las-glass-cup", 19], ["las-tea", 25]]) {
+  for (const [slug, price] of [["las-glass-cup", 11], ["las-tea", 44], ["las-straw", 9]]) {
     assert.ok(listed.includes(slug), slug);
     assert.equal(store.priceItems([{ slug, quantity: 1 }]).total, price + 19, slug);
   }
-  assert.deepEqual(bySlug("las-paper-cups").specsEn, ["20 paper cups."]);
+  const cupSpecs = bySlug("las-paper-cups");
+  assert.equal(cupSpecs.specs.length, cupSpecs.specsEn.length);
+  assert.ok(cupSpecs.specs[0].includes("20") && cupSpecs.specs.some((x) => x.includes("دبل وول")));
   assert.deepEqual(bySlug("las-tea").specsEn, ["12 specialty tea bags."]);
   const cookies = bySlug("las-frozen-cookies");
   assert.equal(cookies.price, 60);
@@ -384,12 +386,12 @@ test("paper cups: 20 per pack in two sizes, and the server wants one of them", (
   assert.deepEqual(cups.sizes.map((x) => x.id), ["9oz", "12oz"]);
   for (const size of cups.sizes) {
     const r = store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: size.label, price: 1 }]);
-    assert.equal(r.total, 15 + 19);
+    assert.equal(r.total, 22 + 19);
     assert.equal(r.items[0].options, size.label, "the order line says which size to pack");
     assert.deepEqual(size.images.slice(1), ["/products/las-paper-cups/stack-1.webp", "/products/las-paper-cups/stack-2.webp"], "both sizes show the stack photos after their own");
     for (const img of size.images) assert.ok(existsSync(join(root, "public", img)), img);
   }
-  assert.equal(store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: "Large 12 oz" }]).total, 34);
+  assert.equal(store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight: "Large 12 oz" }]).total, 41);
   for (const weight of [undefined, "", "16 oz"]) {
     assert.throws(() => store.priceItems([{ slug: "las-paper-cups", quantity: 1, weight }]), /invalid_cart/);
   }
@@ -409,7 +411,7 @@ test("tea has the new description; frozen cookies are 60 SAR with free delivery,
   assert.ok(tea.description.startsWith("مزيج حصري من") && tea.description.includes("ثلاثة أنواع مختارة"));
   assert.ok(tea.descriptionEn.includes("three selected types"));
   const cookies = bySlug("las-frozen-cookies");
-  assert.ok(cookies.specs.includes("التوصيل مجاني.") && cookies.specs.includes("التحضير والتوصيل خلال 3 أيام."));
+  assert.ok(cookies.specs.includes("التوصيل مجاني، لجدة والرياض فقط.") && cookies.specs.includes("التحضير والتوصيل خلال 3 أيام."));
   assert.equal(cookies.specs.length, cookies.specsEn.length);
   // cookies alone: no delivery fee, even under SAR 100
   const alone = store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }]);
@@ -419,7 +421,7 @@ test("tea has the new description; frozen cookies are 60 SAR with free delivery,
   // with cookies in the order there is no delivery fee at all, whatever else is in it
   assert.equal(dl.deliveryFee(85, ["كوكيز لاس المجمد", "شاي لاس"]), 0);
   assert.equal(dl.deliveryFee(25, ["شاي لاس"]), 19, "without cookies the usual rule stands");
-  assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]).total, 60 + 25);
+  assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]).total, 60 + 44);
   assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 2 }]).total, 120);
 });
 
@@ -443,4 +445,11 @@ test("every coffee that can go in the box has a cut-out picture for it", () => {
   const { quarter, eighth } = bySlug("las-box").bundle;
   for (const slug of [...quarter, ...eighth]) assert.ok(existsSync(join(root, "public", "products", slug, "cutout.webp")), slug);
   for (const f of ["cut-glass.webp", "cut-cups.webp"]) assert.ok(existsSync(join(root, "public", "products", "las-box", f)), f);
+});
+
+test("the frozen cookies page says how to bake them", () => {
+  const prep = bySlug("las-frozen-cookies").preparation;
+  assert.equal(prep.title.ar, "طريقة تحضير الكوكيز");
+  assert.ok(prep.steps[0].ar.includes("190") && prep.steps[0].ar.includes("8 – 10"));
+  assert.ok(prep.steps[0].en.includes("190") && prep.steps[0].en.includes("8 – 10"));
 });
