@@ -4,9 +4,9 @@ import { useLocale } from "@/components/LocaleProvider";
 import { STORE_CONFIG } from "@/lib/config";
 import { WholesalePdf } from "@/components/WholesalePdf";
 
-const PURCHASING_PHONE_DISPLAY = "+966 56 563 3623";
-const PURCHASING_TEL = "+966565633623";
-const PURCHASING_WHATSAPP = "966565633623";
+const PURCHASING_PHONE_DISPLAY = "+966 56 658 6179";
+const PURCHASING_TEL = "+966566586179";
+const PURCHASING_WHATSAPP = "966566586179";
 
 export function WholesalePageContent() {
   const { t } = useLocale();
