@@ -33,8 +33,15 @@ export function Hero() {
     const v = video.current;
     if (!v) return;
     v.muted = true; // browsers only start a film by itself when it is silent
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!still) v.play().catch(() => undefined); // refused (e.g. battery saver): the play button stays
+    // It starts with the page (the pause button stops it). Some phones refuse in battery saver: then the first touch or
+    // scroll anywhere on the page starts it.
+    const gestures = ["touchstart", "pointerdown", "keydown", "scroll"] as const;
+    const stop = () => gestures.forEach((g) => window.removeEventListener(g, start));
+    function start() {
+      stop();
+      if (v?.paused) v.play().catch(() => undefined);
+    }
+    v.play().catch(() => gestures.forEach((g) => window.addEventListener(g, start, { passive: true })));
 
     // the blurred surroundings on wide screens: the current frame, drawn very small a few times a second
     const draw = () => {
@@ -44,6 +51,7 @@ export function Hero() {
     const timer = window.setInterval(draw, 100);
     v.addEventListener("loadeddata", draw);
     return () => {
+      stop();
       window.clearInterval(timer);
       v.removeEventListener("loadeddata", draw);
     };
@@ -94,6 +102,7 @@ export function Hero() {
           <video
             ref={video}
             src={VIDEO}
+            autoPlay
             loop
             muted
             playsInline

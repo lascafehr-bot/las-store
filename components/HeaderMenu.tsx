@@ -54,7 +54,7 @@ export function HeaderMenu() {
           />
           <nav
             id={panelId}
-            className="absolute inset-y-0 end-0 flex w-[min(20.5rem,88vw)] flex-col border-s border-las-border bg-las-bg px-6 py-8 shadow-las"
+            className="absolute inset-y-0 start-0 flex w-[min(20.5rem,88vw)] flex-col border-eborder-las-border bg-las-bg px-6 pb-8 pt-16 shadow-las"
             aria-label={t("menu")}
           >
             <div className="mb-8 sm:hidden">
@@ -83,6 +83,9 @@ export function HeaderMenu() {
             </div>
 
             <div className="mt-8 flex flex-col gap-3 border-t border-las-border pt-8 text-sm text-las-primary">
+              <Link href="/rewards" className="font-bold transition-colors hover:text-las-accent" onClick={close}>
+                {locale === "en" ? "LAS Rewards" : "مكافآت لاس"}
+              </Link>
               <Link href="/wholesale" className="transition-colors hover:text-las-accent" onClick={close}>
                 {t("wholesale")}
               </Link>

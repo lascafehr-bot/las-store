@@ -10,8 +10,8 @@ import { REWARD_SLUGS, pointsText, redeemCost } from "@/lib/points";
 import { getCatalogPrice, getProductBySlug, type Product } from "@/lib/products";
 
 const TEXT = {
-  ar: { title: "مكافآت لاس", balance: "رصيدك", intro: "كل ريال يكسبك نقطة، واجمعها لتفتح المكافآت.", soon: "مكافآت لاس قريباً", soonNote: "اجمع نقاطك من الآن.", left: "باقي {points}", open: "متاحة لك", redeem: "استبدل", locked: "مقفلة", signIn: "سجّل دخولك لترى رصيدك" },
-  en: { title: "LAS Rewards", balance: "Your balance", intro: "Earn a point for every riyal and unlock rewards.", soon: "LAS Rewards are coming soon", soonNote: "Start collecting your points now.", left: "{points} to go", open: "Unlocked", redeem: "Redeem", locked: "Locked", signIn: "Sign in to see your balance" },
+  ar: { title: "مكافآت لاس", balance: "رصيدك", intro: "كل ريال يكسبك نقطة، واجمعها لتفتح المكافآت.", soon: "الاستبدال بالنقاط قريباً", left: "باقي {points}", open: "متاحة لك", redeem: "استبدل", locked: "مقفلة", signIn: "سجّل دخولك لترى رصيدك" },
+  en: { title: "LAS Rewards", balance: "Your balance", intro: "Earn a point for every riyal and unlock rewards.", soon: "Redeeming is coming soon", left: "{points} to go", open: "Unlocked", redeem: "Redeem", locked: "Locked", signIn: "Sign in to see your balance" },
 } as const;
 
 export function RewardsPageContent() {
@@ -20,15 +20,8 @@ export function RewardsPageContent() {
   const account = useAccount();
 
   if (account.loading) return <div className="min-h-[50vh]" />;
-  if (!account.enabled) {
-    return (
-      <div className="px-4 py-24 text-center">
-        <p className="text-xl font-bold text-las-primary">{text.soon}</p>
-        <p className="mt-2 text-sm text-las-muted">{text.soonNote}</p>
-      </div>
-    );
-  }
-
+  // Until sign-in is switched on the rewards are shown, locked, so customers know what their points will buy.
+  const live = account.enabled;
   const points = account.balance;
   const rewards = REWARD_SLUGS.map((slug) => getProductBySlug(slug))
     .filter((p): p is Product => Boolean(p && !p.hidden))
@@ -39,18 +32,24 @@ export function RewardsPageContent() {
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="rounded-3xl bg-las-primary px-5 py-7 text-center text-white">
         <h1 className="text-lg font-bold">{text.title}</h1>
-        {!account.signedIn && (
+        {live && !account.signedIn && (
           <Link href="/login" className="mt-4 inline-block rounded-full bg-[#c99a5b] px-6 py-2.5 text-sm font-bold text-white">
             {text.signIn}
           </Link>
         )}
-        <p className="mt-3 text-xs opacity-80">{text.balance}</p>
-        <p className="mt-1 flex items-center justify-center gap-2 text-3xl font-extrabold">
-          <span className="scale-150">
-            <Bean />
-          </span>
-          <span className="ms-1">{pointsText(points, locale)}</span>
-        </p>
+        {live ? (
+          <>
+            <p className="mt-3 text-xs opacity-80">{text.balance}</p>
+            <p className="mt-1 flex items-center justify-center gap-2 text-3xl font-extrabold">
+              <span className="scale-150">
+                <Bean />
+              </span>
+              <span className="ms-1">{pointsText(points, locale)}</span>
+            </p>
+          </>
+        ) : (
+          <p className="mx-auto mt-3 w-fit rounded-full bg-[#c99a5b] px-4 py-1.5 text-sm font-bold">{text.soon}</p>
+        )}
         <p className="mt-3 text-xs leading-relaxed opacity-80">{text.intro}</p>
       </header>
 
@@ -58,7 +57,7 @@ export function RewardsPageContent() {
         {rewards.map(({ product, cost }) => {
           const name = getProductName(product, locale);
           const open = points >= cost;
-          const filled = Math.min(100, Math.round((points / cost) * 100));
+          const filled = live ? Math.min(100, Math.round((points / cost) * 100)) : 100;
           return (
             <li key={product.slug} className={`flex flex-col rounded-2xl border bg-las-bg p-3 ${open ? "border-[#c99a5b] shadow-[0_0_0_3px_rgba(201,154,91,0.25)]" : "border-las-border"}`}>
               {/* the picture is grey and fills with colour from the bottom as the points grow */}
@@ -83,11 +82,11 @@ export function RewardsPageContent() {
                 <Bean />
                 {pointsText(cost, locale)}
               </p>
-              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-las-border" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={filled}>
+              {live && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-las-border" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={filled}>
                 <div className="h-full rounded-full bg-[#c99a5b]" style={{ width: `${filled}%` }} />
-              </div>
+              </div>}
               <div className="mt-auto pt-3">
-                {open ? (
+                {!live ? null : open ? (
                   <Link href="/checkout" className="block w-full rounded-full bg-las-accent px-3 py-2 text-center text-xs font-bold text-white hover:bg-las-accent-hover">
                     {text.redeem}
                   </Link>
