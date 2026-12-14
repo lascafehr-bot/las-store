@@ -589,6 +589,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "box-classic",
     slug: "las-classic-box",
+    hidden: true, // taken off the store on the owner's request; remove this line to show it again
     name: "LAS Classic Box",
     nameEn: "LAS Classic Box",
     description:
@@ -635,6 +636,7 @@ export const PRODUCTS: Product[] = [
   {
     id: "box-premium",
     slug: "las-premium-box",
+    hidden: true, // taken off the store on the owner's request; remove this line to show it again
     name: "LAS Premium Box",
     nameEn: "LAS Premium Box",
     description:

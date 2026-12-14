@@ -103,13 +103,15 @@ test("the two boxes: prices before and after the discount, in the bundles sectio
     assert.ok(b.description.includes("شامل الضريبة والتوصيل") && b.descriptionEn.includes("includes VAT and delivery"));
     assert.ok(!/100/.test(b.description + b.descriptionEn.replace(/100%/g, "")), "the first-100 offer is postponed: no wording about it yet");
   }
-  assert.ok(p.getProductsByCategory("bundles").some((x) => x.slug === "las-classic-box"));
+  assert.ok(!p.getProductsByCategory("bundles").some((x) => x.slug === "las-classic-box"), "hidden from the store for now");
 });
 
 test("the server charges the real box prices whatever the browser says", () => {
-  assert.equal(store.priceItems([{ slug: "las-classic-box", quantity: 1, price: 1 }]).total, 159);
-  assert.equal(store.priceItems([{ slug: "las-premium-box", quantity: 2 }]).total, 352);
-  assert.equal(store.priceItems([{ slug: "las-classic-box", quantity: 1 }, { slug: "las-premium-box", quantity: 1 }]).total, 335);
+  // both ready-made boxes are hidden for now: the server must not sell them
+  for (const slug of ["las-classic-box", "las-premium-box"]) {
+    assert.equal(bySlug(slug).hidden, true, slug);
+    assert.throws(() => store.priceItems([{ slug, quantity: 1 }]), /invalid_cart/);
+  }
 });
 
 test("Aramex weighs a box as a whole box, and coffee weights are unchanged", () => {
@@ -141,7 +143,6 @@ test("the server adds the fee to the total and keeps it as its own order line", 
   const big = store.priceItems([{ slug: "hambela-natural", weight: "250غم", quantity: 1 }, { slug: "uganda-rwenzori", weight: "250غم", quantity: 1 }]);
   assert.equal(big.total, 120);
   assert.equal(big.items.length, 2, "no fee line when delivery is free");
-  assert.equal(store.priceItems([{ slug: "las-classic-box", quantity: 1 }]).total, 159);
   // a mug (29) alone pays the fee, whatever the browser claims
   assert.equal(store.priceItems([{ slug: "las-mug", quantity: 1, price: 1, color: "رمادي" }]).total, 48);
 });
