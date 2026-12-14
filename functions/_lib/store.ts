@@ -91,7 +91,7 @@ export function newOrderNumber(): string {
   return `LAS${date}${rand}`;
 }
 
-async function rest<T = unknown>(env: Env, path: string, init: RequestInit & { prefer?: string } = {}): Promise<T | null> {
+export async function rest<T = unknown>(env: Env, path: string, init: RequestInit & { prefer?: string } = {}): Promise<T | null> {
   const { prefer, ...rest } = init;
   const res = await fetch(`${env.SUPABASE_URL}/rest/v1/${path}`, {
     ...rest,

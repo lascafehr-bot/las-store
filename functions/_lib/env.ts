@@ -21,6 +21,13 @@ export interface Env {
   // code makes an order cost SAR 1. Remove either one to switch it off. Never put the code itself in the repository.
   TEST_CODE?: string; // secret
   TEST_CODE_UNTIL?: string; // secret
+  // Customer sign-in and points (functions/_lib/account.ts). Off until the first four are all set (as type Secret).
+  SESSION_SECRET?: string; // secret: 32 or more random characters
+  WHATSAPP_TOKEN?: string; // secret: permanent access token of the WhatsApp Business Platform
+  WHATSAPP_PHONE_ID?: string; // secret: the sending number's id
+  WHATSAPP_TEMPLATE?: string; // secret: name of the approved authentication template
+  WHATSAPP_LANG?: string; // template language, default ar
+  WHATSAPP_API_VERSION?: string; // default v23.0
   // Order emails (Resend). All optional: without RESEND_API_KEY and EMAIL_FROM no email is sent and nothing else changes.
   RESEND_API_KEY?: string; // secret
   EMAIL_FROM?: string; // e.g. "LAS CAFE <orders@lascafe.sa>" (the domain must be verified in Resend)

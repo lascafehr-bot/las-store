@@ -15,5 +15,3 @@ export const REDEEM_PER_RIYAL = 8;
 /** The products that can be had with points. */
 export const REWARD_SLUGS = ["las-straw", "las-glass-cup", "las-paper-cups", "las-tea"];
 export const redeemCost = (price: number): number => Math.round(price * REDEEM_PER_RIYAL);
-/** Logging in and redeeming need the WhatsApp codes; until then the live page only says "soon". */
-export const REWARDS_LIVE = false;

@@ -1,5 +1,9 @@
 "use client";
 
+import { Bean } from "@/components/PointsBadge";
+import { useAccount } from "@/lib/account-client";
+import { pointsText } from "@/lib/points";
+import { rewardOptions } from "@/lib/rewards";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
@@ -14,6 +18,41 @@ import { saveLastOrder, type Order } from "@/lib/orders";
 
 const OTHER_CITY = "__other";
 const FIELD = "w-full border border-las-border bg-white px-3 py-2.5 text-sm outline-none focus:border-las-primary";
+
+/** The free products the signed-in customer can add with their points. */
+function RewardPicker({ balance, chosen, onChange }: { balance: number; chosen: string[]; onChange: (keys: string[]) => void }) {
+  const { locale, t } = useLocale();
+  const options = rewardOptions();
+  const spent = options.filter((o) => chosen.includes(o.key)).reduce((sum, o) => sum + o.points, 0);
+  return (
+    <fieldset className="border border-[#d9b99b] bg-[#f3e6d6] p-4">
+      <legend className="sr-only">{t("usePoints")}</legend>
+      <p className="flex items-center gap-2 text-sm font-bold text-las-primary">
+        <Bean />
+        {t("usePoints")} · {t("pointsLeft")}: {pointsText(balance - spent, locale)}
+      </p>
+      <ul className="mt-3 space-y-2">
+        {options.map((o) => {
+          const on = chosen.includes(o.key);
+          const can = on || balance - spent >= o.points;
+          const size = locale === "en" ? o.sizeLabelEn : o.sizeLabel;
+          return (
+            <li key={o.key}>
+              <label className={`flex items-center gap-2 text-sm ${can ? "text-las-primary" : "text-las-muted opacity-60"}`}>
+                <input type="checkbox" checked={on} disabled={!can} onChange={() => onChange(on ? chosen.filter((k) => k !== o.key) : [...chosen, o.key])} />
+                <span className="flex-1">
+                  {locale === "en" ? o.nameEn : o.name}
+                  {size ? ` (${size})` : ""}
+                </span>
+                <span className="shrink-0 text-xs font-bold">{pointsText(o.points, locale)}</span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </fieldset>
+  );
+}
 
 export function CheckoutForm() {
   const router = useRouter();
@@ -39,6 +78,8 @@ export function CheckoutForm() {
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [code, setCode] = useState("");
+  const account = useAccount();
+  const [rewards, setRewards] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -111,6 +152,7 @@ export function CheckoutForm() {
           notes: notes.trim(),
           shortCode: shortCode.trim(),
           code: code.trim(),
+          rewards: code.trim() ? [] : rewards,
           location: point ?? undefined,
         }),
       });
@@ -122,7 +164,9 @@ export function CheckoutForm() {
       }
       if (!res.ok || !data?.redirect?.url) {
         setError(
-          data?.error === "invalid_code"
+          data?.error === "not_enough_points" || data?.error === "sign_in_again" || data?.error === "invalid_reward"
+            ? t("errorReward")
+            : data?.error === "invalid_code"
             ? t("errorCode")
             : data?.error === "invalid_cart"
             ? t("errorCartInvalid")
@@ -327,6 +371,8 @@ export function CheckoutForm() {
             <span>{formatPrice(total + deliveryFee(items), locale)}</span>
           </div>
         </div>
+
+        {account.signedIn && !code.trim() && <RewardPicker balance={account.balance} chosen={rewards} onChange={setRewards} />}
 
         <label className="block">
           <span className="mb-1 block text-sm font-medium">{t("codeLabel")}</span>

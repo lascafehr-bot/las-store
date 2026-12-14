@@ -1,5 +1,6 @@
 "use client";
 
+import { AccountLink } from "@/components/AccountLink";
 import { BrandMark } from "@/components/BrandMark";
 import { CartLink } from "./CartLink";
 import { HeaderMenu } from "./HeaderMenu";
@@ -31,6 +32,7 @@ export function Header() {
             <div className="hidden sm:block">
               <LanguageSwitch />
             </div>
+            <AccountLink />
             <CartLink iconOnly />
           </div>
         </div>

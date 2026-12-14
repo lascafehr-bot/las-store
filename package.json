@@ -16,7 +16,8 @@
     "test:phone": "node --test tests/phone.test.mjs",
     "test:delivery": "node --test tests/delivery.test.mjs",
     "test:catalog": "node --test tests/catalog.test.mjs",
-    "test:lascore": "node --test tests/lascore.test.mjs"
+    "test:lascore": "node --test tests/lascore.test.mjs",
+    "test:account": "node --test tests/account.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.2",

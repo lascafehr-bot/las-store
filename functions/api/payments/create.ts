@@ -4,6 +4,8 @@ import { requireEnv, type Env, type PagesFunction } from "../../_lib/env";
 import { billingCity } from "../../../lib/cities";
 import { buildNotes, citiesAllowedFor, cityIsAllowed, isSaudiPoint, normalizeShortCode } from "../../../lib/delivery";
 import { saudiMobile } from "../../../lib/phone";
+import { rewardOptions, type Reward } from "../../../lib/rewards";
+import { pointsBalance, redeemPoints, sessionPhone } from "../../_lib/account";
 import {
   HttpError,
   applyTestCode,
@@ -45,6 +47,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       shortCode?: string;
       location?: { lat: number; lng: number };
       code?: string;
+      rewards?: unknown;
     };
 
     const name = clean(body.customer?.name, 100);
@@ -67,6 +70,22 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (!cityIsAllowed(city, citiesAllowedFor(priced.items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
     const { items, total } = applyTestCode(priced, clean(body.code, 40), env);
 
+    // Free products bought with points: only for the signed-in number, only along with a paid order.
+    const wanted = Array.isArray(body.rewards) ? body.rewards.slice(0, 10).map((k) => clean(k, 60)) : [];
+    let account: string | null = null;
+    let chosen: Reward[] = [];
+    let points = 0;
+    if (wanted.length) {
+      account = await sessionPhone(env, request);
+      if (!account) throw new HttpError(401, "sign_in_again");
+      const options = rewardOptions();
+      chosen = wanted.map((key) => options.find((o) => o.key === key)).filter((o): o is Reward => Boolean(o));
+      if (chosen.length !== wanted.length || new Set(wanted).size !== wanted.length || clean(body.code, 40)) throw new HttpError(400, "invalid_reward");
+      points = chosen.reduce((sum, o) => sum + o.points, 0);
+      if ((await pointsBalance(env, account)) < points) throw new HttpError(400, "not_enough_points");
+      for (const o of chosen) items.push({ name: `${o.name} (مكافأة بالنقاط)`, unit_price: 0, quantity: 1, slug: o.slug, options: o.sizeLabel ?? "" });
+    }
+
     // Duplicate-payment guard: if this exact cart (same phone) was already paid, do not start another payment.
     const fingerprint = await checkoutFingerprint(phone, items, total);
     for (const prior of await findRecentOrders(env, fingerprint)) {
@@ -76,6 +95,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     const orderNumber = newOrderNumber();
     await createOrder(env, { orderNumber, name, email, phone, city, address, notes: buildNotes(clean(body.notes, 500), shortCode, point), total, items, fingerprint });
+
+    // Taken before paying, so two orders cannot spend the same points; an order that fails gives them back.
+    if (account && (await redeemPoints(env, account, orderNumber, points)) !== true) {
+      await failOrder(env, orderNumber, "NO_POINTS").catch(() => undefined);
+      throw new HttpError(400, "not_enough_points");
+    }
 
     let payment;
     try {

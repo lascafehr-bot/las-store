@@ -1,31 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useLocale } from "@/components/LocaleProvider";
 import { Bean } from "@/components/PointsBadge";
+import { useAccount } from "@/lib/account-client";
 import { getProductName } from "@/lib/i18n";
-import { REWARDS_LIVE, REWARD_SLUGS, pointsText, redeemCost } from "@/lib/points";
+import { REWARD_SLUGS, pointsText, redeemCost } from "@/lib/points";
 import { getCatalogPrice, getProductBySlug, type Product } from "@/lib/products";
 
 const TEXT = {
-  ar: { title: "مكافآت لاس", balance: "رصيدك", intro: "كل ريال يكسبك نقطة، واجمعها لتفتح المكافآت.", soon: "مكافآت لاس قريباً", soonNote: "اجمع نقاطك من الآن.", left: "باقي {points}", open: "متاحة لك", redeem: "استبدل", locked: "مقفلة", preview: "معاينة فقط: الرصيد تجريبي والاستبدال لم يُفعّل بعد." },
-  en: { title: "LAS Rewards", balance: "Your balance", intro: "Earn a point for every riyal and unlock rewards.", soon: "LAS Rewards are coming soon", soonNote: "Start collecting your points now.", left: "{points} to go", open: "Unlocked", redeem: "Redeem", locked: "Locked", preview: "Preview only: the balance is made up and redeeming is not switched on yet." },
+  ar: { title: "مكافآت لاس", balance: "رصيدك", intro: "كل ريال يكسبك نقطة، واجمعها لتفتح المكافآت.", soon: "مكافآت لاس قريباً", soonNote: "اجمع نقاطك من الآن.", left: "باقي {points}", open: "متاحة لك", redeem: "استبدل", locked: "مقفلة", signIn: "سجّل دخولك لترى رصيدك" },
+  en: { title: "LAS Rewards", balance: "Your balance", intro: "Earn a point for every riyal and unlock rewards.", soon: "LAS Rewards are coming soon", soonNote: "Start collecting your points now.", left: "{points} to go", open: "Unlocked", redeem: "Redeem", locked: "Locked", signIn: "Sign in to see your balance" },
 } as const;
 
 export function RewardsPageContent() {
   const { locale } = useLocale();
   const text = TEXT[locale === "en" ? "en" : "ar"];
-  // Until the login exists, a balance can only be tried on a local test server: /rewards?points=200
-  const [balance, setBalance] = useState<number | null>(null);
+  const account = useAccount();
 
-  useEffect(() => {
-    if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) return;
-    const n = Number(new URLSearchParams(window.location.search).get("points") ?? 0);
-    setBalance(Number.isFinite(n) && n > 0 ? Math.floor(n) : 0);
-  }, []);
-
-  if (!REWARDS_LIVE && balance === null) {
+  if (account.loading) return <div className="min-h-[50vh]" />;
+  if (!account.enabled) {
     return (
       <div className="px-4 py-24 text-center">
         <p className="text-xl font-bold text-las-primary">{text.soon}</p>
@@ -34,7 +29,7 @@ export function RewardsPageContent() {
     );
   }
 
-  const points = balance ?? 0;
+  const points = account.balance;
   const rewards = REWARD_SLUGS.map((slug) => getProductBySlug(slug))
     .filter((p): p is Product => Boolean(p && !p.hidden))
     .map((product) => ({ product, cost: redeemCost(getCatalogPrice(product)) }))
@@ -44,6 +39,11 @@ export function RewardsPageContent() {
     <div className="mx-auto max-w-5xl px-4 py-8">
       <header className="rounded-3xl bg-las-primary px-5 py-7 text-center text-white">
         <h1 className="text-lg font-bold">{text.title}</h1>
+        {!account.signedIn && (
+          <Link href="/login" className="mt-4 inline-block rounded-full bg-[#c99a5b] px-6 py-2.5 text-sm font-bold text-white">
+            {text.signIn}
+          </Link>
+        )}
         <p className="mt-3 text-xs opacity-80">{text.balance}</p>
         <p className="mt-1 flex items-center justify-center gap-2 text-3xl font-extrabold">
           <span className="scale-150">
@@ -88,9 +88,9 @@ export function RewardsPageContent() {
               </div>
               <div className="mt-auto pt-3">
                 {open ? (
-                  <button type="button" disabled className="w-full rounded-full bg-las-accent px-3 py-2 text-xs font-bold text-white">
+                  <Link href="/checkout" className="block w-full rounded-full bg-las-accent px-3 py-2 text-center text-xs font-bold text-white hover:bg-las-accent-hover">
                     {text.redeem}
-                  </button>
+                  </Link>
                 ) : (
                   <p className="py-2 text-center text-xs text-las-muted">{text.left.replace("{points}", pointsText(cost - points, locale))}</p>
                 )}
@@ -99,7 +99,6 @@ export function RewardsPageContent() {
           );
         })}
       </ul>
-      {!REWARDS_LIVE && <p className="mt-6 text-center text-xs text-las-muted">{text.preview}</p>}
     </div>
   );
 }
