@@ -193,3 +193,10 @@ img.las-header-logo.las-header-logo-sm {
     animation: las-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 }
+
+/* The home banner film must never look like a player: hide the play button some phones draw over a paused video. */
+video::-webkit-media-controls,
+video::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}

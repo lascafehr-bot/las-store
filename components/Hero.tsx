@@ -5,9 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { Bean } from "@/components/PointsBadge";
 
-// The banner film is upright and small, so it is never stretched: phones show it edge to edge, wider screens show it in
-// the middle over a blurred copy of the current frame, with the words beside it.
+// The banner film is upright and small. Phones show it edge to edge; wider screens fill their width with three moments of
+// it side by side, so it is never stretched into a blurry strip.
 const VIDEO = "/media/las-banner.mp4?v=1";
+
+// The film ends with a dark, blurred logo card: the banner goes back to the start before it (this file only).
+const END = 31.8;
 
 // The words that follow the film: each starts at this second (they belong to the scenes of this particular file).
 const SCENES = [
@@ -23,18 +26,74 @@ const SCENES = [
 export function Hero() {
   const { locale, t } = useLocale();
   const en = locale === "en";
-  const video = useRef<HTMLVideoElement>(null);
-  const backdrop = useRef<HTMLCanvasElement>(null);
   const [scene, setScene] = useState(0);
-  const [progress, setProgress] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  // the two side panels are only loaded on screens wide enough to show them
+  const [wide, setWide] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px)");
+    const update = () => setWide(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  function onTime(seconds: number) {
+    let i = 0;
+    SCENES.forEach((s, n) => {
+      if (seconds >= s.from) i = n;
+    });
+    setScene(i);
+  }
+
+  const words = SCENES[scene][en ? "en" : "ar"];
+
+  return (
+    <section className="relative w-full overflow-hidden bg-[#2a1d14]" aria-label={en ? "Inside LAS roastery" : "داخل محمصة لاس"}>
+      <div dir="ltr" className="flex aspect-[4/5] w-full md:aspect-auto md:h-[min(80vh,720px)]">
+        {wide && <Film key="left" from={9} />}
+        <Film key="middle" from={0} onTime={onTime} />
+        {wide && <Film key="right" from={20} />}
+      </div>
+
+      {/* the welcome: a frosted-glass label that drops in over the film */}
+      <p className="las-hello pointer-events-none absolute left-1/2 top-3 z-10 flex w-max max-w-[92%] items-center gap-2 rounded-full border border-white/30 bg-white/15 py-1.5 pe-4 ps-2 text-xs font-bold text-white shadow-lg backdrop-blur-md md:top-5 md:text-sm">
+        <Bean />
+        {t("welcomeBar")}
+      </p>
+
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/45 to-transparent px-4 pb-5 pt-20 text-center text-white md:pb-8">
+        <p className="hidden text-sm font-bold opacity-85 md:block">{en ? "From our roastery to your door" : "من محمصتنا إلى بابك"}</p>
+        <p key={scene} className="las-scene text-2xl font-extrabold drop-shadow md:mt-1 md:text-4xl">
+          {words}
+        </p>
+        <Link href="/#products" className="pointer-events-auto mt-3 inline-block rounded-full bg-las-accent px-7 py-3 text-sm font-bold text-white hover:bg-las-accent-hover">
+          {en ? "Shop now" : "تسوّق الآن"}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One panel of the film, starting at its own second. It is meant to read as a moving banner, not a player: it starts with
+ * the page and has no controls.
+ */
+function Film({ from, onTime }: { from: number; onTime?: (seconds: number) => void }) {
+  const video = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
     v.muted = true; // browsers only start a film by itself when it is silent
-    // It starts with the page (the pause button stops it). Some phones refuse in battery saver: then the first touch or
-    // scroll anywhere on the page starts it.
+    const seek = () => {
+      v.currentTime = from;
+    };
+    if (from) {
+      if (v.readyState >= 1) seek();
+      else v.addEventListener("loadedmetadata", seek, { once: true });
+    }
+    // Some phones refuse to start by themselves in battery saver: then the first touch or scroll on the page starts it.
     const gestures = ["touchstart", "pointerdown", "keydown", "scroll"] as const;
     const stop = () => gestures.forEach((g) => window.removeEventListener(g, start));
     function start() {
@@ -42,103 +101,30 @@ export function Hero() {
       if (v?.paused) v.play().catch(() => undefined);
     }
     v.play().catch(() => gestures.forEach((g) => window.addEventListener(g, start, { passive: true })));
-
-    // the blurred surroundings on wide screens: the current frame, drawn very small a few times a second
-    const draw = () => {
-      const c = backdrop.current;
-      if (c && c.offsetParent !== null && v.readyState >= 2) c.getContext("2d")?.drawImage(v, 0, 0, c.width, c.height);
-    };
-    const timer = window.setInterval(draw, 100);
-    v.addEventListener("loadeddata", draw);
     return () => {
       stop();
-      window.clearInterval(timer);
-      v.removeEventListener("loadeddata", draw);
+      v.removeEventListener("loadedmetadata", seek);
     };
-  }, []);
-
-  function onTime() {
-    const v = video.current;
-    if (!v || !v.duration) return;
-    let i = 0;
-    SCENES.forEach((s, n) => {
-      if (v.currentTime >= s.from) i = n;
-    });
-    setScene(i);
-    setProgress(v.currentTime / v.duration);
-  }
-
-  function toggle() {
-    const v = video.current;
-    if (!v) return;
-    if (v.paused) v.play().catch(() => undefined);
-    else v.pause();
-  }
-
-  const words = SCENES[scene][en ? "en" : "ar"];
-  const heading = en ? "From our roastery to your door" : "من محمصتنا إلى بابك";
-  const shop = en ? "Shop now" : "تسوّق الآن";
-  const button = "inline-block rounded-full bg-las-accent px-7 py-3 text-sm font-bold text-white hover:bg-las-accent-hover";
+  }, [from]);
 
   return (
-    <section className="relative w-full overflow-hidden bg-[#2a1d14]">
-      <canvas ref={backdrop} width={46} height={83} aria-hidden="true" className="absolute inset-0 hidden h-full w-full scale-125 object-cover opacity-70 blur-2xl md:block" />
-
-      {/* the welcome: a frosted-glass label that drops in over the film */}
-      <p className="las-hello pointer-events-none absolute left-1/2 top-3 z-10 flex w-max max-w-[76%] items-center gap-2 rounded-full border border-white/30 bg-white/15 py-1.5 pe-4 ps-2 text-xs font-bold text-white shadow-lg backdrop-blur-md md:top-5 md:text-sm">
-        <Bean />
-        {t("welcomeBar")}
-      </p>
-
-      <div className="relative mx-auto grid max-w-6xl md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-8 md:px-6 md:py-6">
-        <div className="hidden text-white md:block">
-          <p className="text-3xl font-extrabold leading-snug drop-shadow lg:text-4xl">{heading}</p>
-          <Link href="/#products" className={`mt-6 ${button}`}>
-            {shop}
-          </Link>
-        </div>
-
-        <div className="relative aspect-[4/5] w-full md:aspect-[9/16] md:h-[min(76vh,640px)] md:w-auto md:overflow-hidden md:rounded-3xl md:shadow-2xl">
-          <video
-            ref={video}
-            src={VIDEO}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            aria-label={en ? "Inside LAS roastery" : "داخل محمصة لاس"}
-            onTimeUpdate={onTime}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            className="h-full w-full object-cover"
-          />
-          {/* phones: the words and the button sit on the film */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-4 pb-5 pt-16 text-center text-white md:hidden">
-            <p key={scene} className="las-scene text-2xl font-extrabold">{words}</p>
-            <Link href="/#products" className={`pointer-events-auto mt-3 ${button}`}>
-              {shop}
-            </Link>
-          </div>
-          <button
-            type="button"
-            onClick={toggle}
-            aria-label={playing ? (en ? "Pause the film" : "إيقاف الفيديو") : en ? "Play the film" : "تشغيل الفيديو"}
-            className="absolute end-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-black/45 text-white"
-          >
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
-              <path d={playing ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5l11 7-11 7z"} />
-            </svg>
-          </button>
-          <div className="absolute inset-x-0 bottom-0 h-1 bg-white/25" aria-hidden="true">
-            <div className="h-full bg-[#c99a5b]" style={{ width: `${progress * 100}%` }} />
-          </div>
-        </div>
-
-        <div className="hidden text-white md:block">
-          <p key={scene} className="las-scene text-3xl font-extrabold drop-shadow lg:text-4xl">{words}</p>
-        </div>
-      </div>
-    </section>
+    <video
+      ref={video}
+      src={VIDEO}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      tabIndex={-1}
+      aria-hidden="true"
+      onTimeUpdate={(e) => {
+        const v = e.currentTarget;
+        if (v.currentTime >= END) v.currentTime = 0;
+        onTime?.(v.currentTime);
+      }}
+      className="h-full min-w-0 flex-1 object-cover"
+    />
   );
 }

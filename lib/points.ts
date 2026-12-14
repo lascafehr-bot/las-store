@@ -12,6 +12,4 @@ export function pointsText(points: number, locale: Locale): string {
 // ---- spending points --------------------------------------------------------------------------------------------------
 /** A free product costs this many points for each riyal of its price (tea, SAR 44 = 352 points). */
 export const REDEEM_PER_RIYAL = 8;
-/** The products that can be had with points. */
-export const REWARD_SLUGS = ["las-straw", "las-glass-cup", "las-paper-cups", "las-tea"];
 export const redeemCost = (price: number): number => Math.round(price * REDEEM_PER_RIYAL);

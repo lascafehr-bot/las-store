@@ -22,8 +22,10 @@ const FIELD = "w-full border border-las-border bg-white px-3 py-2.5 text-sm outl
 /** The free products the signed-in customer can add with their points. */
 function RewardPicker({ balance, chosen, onChange }: { balance: number; chosen: string[]; onChange: (keys: string[]) => void }) {
   const { locale, t } = useLocale();
-  const options = rewardOptions();
-  const spent = options.filter((o) => chosen.includes(o.key)).reduce((sum, o) => sum + o.points, 0);
+  const all = rewardOptions();
+  const spent = all.filter((o) => chosen.includes(o.key)).reduce((sum, o) => sum + o.points, 0);
+  // only what can be had now (and what is already ticked), so the list stays short
+  const options = all.filter((o) => chosen.includes(o.key) || o.points <= balance - spent).sort((a, b) => a.points - b.points);
   return (
     <fieldset className="border border-[#d9b99b] bg-[#f3e6d6] p-4">
       <legend className="sr-only">{t("usePoints")}</legend>
@@ -31,15 +33,15 @@ function RewardPicker({ balance, chosen, onChange }: { balance: number; chosen: 
         <Bean />
         {t("usePoints")} · {t("pointsLeft")}: {pointsText(balance - spent, locale)}
       </p>
-      <ul className="mt-3 space-y-2">
+      {!options.length && <p className="mt-2 text-xs text-las-muted">{t("collectMore")}</p>}
+      <ul className="mt-3 max-h-64 space-y-2 overflow-y-auto">
         {options.map((o) => {
           const on = chosen.includes(o.key);
-          const can = on || balance - spent >= o.points;
-          const size = locale === "en" ? o.sizeLabelEn : o.sizeLabel;
+          const size = locale === "en" ? o.optionEn : o.option;
           return (
             <li key={o.key}>
-              <label className={`flex items-center gap-2 text-sm ${can ? "text-las-primary" : "text-las-muted opacity-60"}`}>
-                <input type="checkbox" checked={on} disabled={!can} onChange={() => onChange(on ? chosen.filter((k) => k !== o.key) : [...chosen, o.key])} />
+              <label className="flex items-center gap-2 text-sm text-las-primary">
+                <input type="checkbox" checked={on} onChange={() => onChange(on ? chosen.filter((k) => k !== o.key) : [...chosen, o.key])} />
                 <span className="flex-1">
                   {locale === "en" ? o.nameEn : o.name}
                   {size ? ` (${size})` : ""}
@@ -70,7 +72,8 @@ export function CheckoutForm() {
   const [locError, setLocError] = useState(false);
   const city = citySel === OTHER_CITY ? cityOther : citySel;
   // Products with a delivery area (e.g. frozen goods): the order can only go to those cities.
-  const allowedCities = citiesAllowedFor(items.map((i) => i.slug));
+  const [rewards, setRewards] = useState<string[]>([]);
+  const allowedCities = citiesAllowedFor([...items.map((i) => i.slug), ...rewards.map((key) => key.split(":")[0])]);
   const cityBlocked = Boolean(allowedCities && city.trim() && !cityIsAllowed(city, allowedCities));
   const allowedNames = (allowedCities ?? [])
     .map((ar) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar))
@@ -79,7 +82,6 @@ export function CheckoutForm() {
   const [notes, setNotes] = useState("");
   const [code, setCode] = useState("");
   const account = useAccount();
-  const [rewards, setRewards] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 

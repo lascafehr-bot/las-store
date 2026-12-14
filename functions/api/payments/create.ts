@@ -66,8 +66,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const point = isSaudiPoint(body.location) ? body.location : null;
 
     const priced = priceItems(body.items);
-    // A product with a delivery area (e.g. frozen goods) only goes to its cities.
-    if (!cityIsAllowed(city, citiesAllowedFor(priced.items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
     const { items, total } = applyTestCode(priced, clean(body.code, 40), env);
 
     // Free products bought with points: only for the signed-in number, only along with a paid order.
@@ -83,8 +81,11 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       if (chosen.length !== wanted.length || new Set(wanted).size !== wanted.length || clean(body.code, 40)) throw new HttpError(400, "invalid_reward");
       points = chosen.reduce((sum, o) => sum + o.points, 0);
       if ((await pointsBalance(env, account)) < points) throw new HttpError(400, "not_enough_points");
-      for (const o of chosen) items.push({ name: `${o.name} (مكافأة بالنقاط)`, unit_price: 0, quantity: 1, slug: o.slug, options: o.sizeLabel ?? "" });
+      for (const o of chosen) items.push({ name: `${o.name} (مكافأة بالنقاط)`, unit_price: 0, quantity: 1, slug: o.slug, options: o.option ?? "" });
     }
+
+    // A product with a delivery area (e.g. frozen goods) only goes to its cities, bought or free.
+    if (!cityIsAllowed(city, citiesAllowedFor(items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
 
     // Duplicate-payment guard: if this exact cart (same phone) was already paid, do not start another payment.
     const fingerprint = await checkoutFingerprint(phone, items, total);

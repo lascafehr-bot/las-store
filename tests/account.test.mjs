@@ -107,7 +107,12 @@ test("a changed or expired cookie is not accepted", async () => {
 
 test("rewards cost 8 points a riyal and each cup size is its own choice", () => {
   const options = rw.rewardOptions();
-  assert.deepEqual(options.map((o) => [o.key, o.points]), [["las-straw", 72], ["las-glass-cup", 88], ["las-paper-cups:9oz", 176], ["las-paper-cups:12oz", 176], ["las-tea", 352]]);
+  const points = Object.fromEntries(options.map((o) => [o.key, o.points]));
+  assert.deepEqual([points["las-straw"], points["las-glass-cup"], points["las-paper-cups:9oz"], points["las-paper-cups:12oz"], points["las-tea"]], [72, 88, 176, 176, 352]);
+  assert.equal(points["uganda-rwenzori:250g"], 52 * 8);
+  assert.equal(points["uganda-rwenzori:1kg"], 151 * 8);
+  assert.equal(new Set(options.map((o) => o.key)).size, options.length, "every choice has its own key");
+  assert.ok(!options.some((o) => ["las-box", "las-classic-box", "las-premium-box"].includes(o.slug)), "no build-your-own or hidden box");
 });
 
 const order = { items: [{ slug: "las-tea", quantity: 1 }], customer: { name: "T", phone: "0554789837" }, city: "الرياض", address: "حي", rewards: ["las-straw"] };
@@ -121,7 +126,7 @@ test("redeeming needs a signed-in customer with enough points, checked by the se
   assert.deepEqual(await poor.json(), { error: "not_enough_points" });
   assert.equal(calls.length, 1, "no order was made");
   pretend({});
-  const unknown = await post(createEp, "/api/payments/create", { ...order, rewards: ["las-mug"] }, await cookieFor());
+  const unknown = await post(createEp, "/api/payments/create", { ...order, rewards: ["las-box"] }, await cookieFor());
   assert.deepEqual(await unknown.json(), { error: "invalid_reward" });
 });
 

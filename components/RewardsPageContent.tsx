@@ -6,8 +6,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { Bean } from "@/components/PointsBadge";
 import { useAccount } from "@/lib/account-client";
 import { getProductName } from "@/lib/i18n";
-import { REWARD_SLUGS, pointsText, redeemCost } from "@/lib/points";
-import { getCatalogPrice, getProductBySlug, type Product } from "@/lib/products";
+import { pointsText } from "@/lib/points";
+import { cheapestReward, rewardOptions, rewardProducts } from "@/lib/rewards";
 
 const TEXT = {
   ar: { title: "مكافآت لاس", balance: "رصيدك", intro: "كل ريال يكسبك نقطة، واجمعها لتفتح المكافآت.", soon: "الاستبدال بالنقاط قريباً", left: "باقي {points}", open: "متاحة لك", redeem: "استبدل", locked: "مقفلة", signIn: "سجّل دخولك لترى رصيدك" },
@@ -23,9 +23,8 @@ export function RewardsPageContent() {
   // Until sign-in is switched on the rewards are shown, locked, so customers know what their points will buy.
   const live = account.enabled;
   const points = account.balance;
-  const rewards = REWARD_SLUGS.map((slug) => getProductBySlug(slug))
-    .filter((p): p is Product => Boolean(p && !p.hidden))
-    .map((product) => ({ product, cost: redeemCost(getCatalogPrice(product)) }))
+  const rewards = rewardProducts()
+    .map((product) => ({ product, cost: cheapestReward(product) }))
     .sort((a, b) => a.cost - b.cost);
 
   return (
@@ -80,6 +79,7 @@ export function RewardsPageContent() {
               <h2 className="mt-2 text-sm font-bold text-las-primary">{name}</h2>
               <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-las-primary">
                 <Bean />
+                {rewardOptions().filter((o) => o.slug === product.slug).some((o) => o.points > cost) && (locale === "en" ? "From " : "من ")}
                 {pointsText(cost, locale)}
               </p>
               {live && <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-las-border" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={filled}>
