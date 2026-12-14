@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BoxBuilder } from "@/components/BoxBuilder";
-import { BrewRecipe, EspressoRecipe, PreparationCard } from "@/components/BrewRecipe";
+import { BrewPicker } from "@/components/BrewPicker";
+import { PreparationCard } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -113,31 +114,17 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
 
   const canPurchase = selectedPrice > 0 && !product.hidden;
 
-  // Recipes: a coffee shows its own; a ready-made box shows the recipe of its coffees; a build-your-own box shows the
-  // recipe of each coffee the customer has picked (a coffee without a pour-over recipe, like Salvador, shows none).
+  // Brew methods: a coffee shows its own; a ready-made box those of the coffees inside it; a build-your-own box those
+  // of each coffee the customer has picked (a coffee without a pour-over recipe, like Salvador, has no V60 box).
   const bundle = product.bundle;
-  const recipes: { style: BrewStyle; subtitle?: string }[] = isBean
-    ? product.brewStyle
-      ? [{ style: product.brewStyle }]
-      : []
-    : product.brewStyles
-      ? product.brewStyles.map((style) => ({ style }))
-      : bundle
-        ? (["quarter", "eighth"] as const).flatMap((key) => {
-            const picked = picks[key] ? getProductBySlug(picks[key]) : undefined;
-            return picked?.brewStyle ? [{ style: picked.brewStyle, subtitle: getProductName(picked, locale) }] : [];
-          })
-        : [];
-
-  // The espresso recipe: a coffee or box marked for it, or each espresso coffee picked in a build-your-own box.
-  const espressoCards: (string | undefined)[] = bundle
+  const brews: { subtitle?: string; style?: BrewStyle; espresso?: boolean }[] = bundle
     ? (["quarter", "eighth"] as const).flatMap((key) => {
         const picked = picks[key] ? getProductBySlug(picks[key]) : undefined;
-        return picked?.espresso ? [getProductName(picked, locale)] : [];
+        return picked ? [{ subtitle: getProductName(picked, locale), style: picked.brewStyle, espresso: picked.espresso }] : [];
       })
-    : product.espresso
-      ? [product.brewStyles ? t("espressoInBox") : undefined]
-      : [];
+    : product.brewStyles
+      ? product.brewStyles.map((style, i) => ({ style, espresso: i === 0 && product.espresso, subtitle: i === 0 && product.espresso ? t("espressoInBox") : undefined }))
+      : [{ style: product.brewStyle, espresso: product.espresso }];
 
   const cityNames = product.deliveryCities
     ?.map((ar) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar))
@@ -325,12 +312,8 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           </div>
         )}
 
-        {recipes.map((r, i) => (
-          <BrewRecipe key={`${r.style}-${i}-${r.subtitle ?? ""}`} style={r.style} subtitle={r.subtitle} />
-        ))}
-
-        {espressoCards.map((subtitle) => (
-          <EspressoRecipe key={subtitle ?? "espresso"} subtitle={subtitle} />
+        {brews.map((b, i) => (
+          <BrewPicker key={`${product.slug}-${b.subtitle ?? i}`} subtitle={b.subtitle} style={b.style} espresso={b.espresso} />
         ))}
 
         {product.preparation && <PreparationCard preparation={product.preparation} />}

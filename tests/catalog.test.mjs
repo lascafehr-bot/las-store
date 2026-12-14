@@ -179,16 +179,16 @@ test("the shipping policy says Aramex and the SAR 100 / SAR 19 rule, in both lan
   assert.ok(!/مجاني لجميع الطلبات|free on all orders/i.test(ar + en), "the old 'free for everyone' line is gone");
 });
 
-test("bean names use the nationality: أثيوبي، كولومبي، أوغندي، سلفادوري، يمني", () => {
+test("bean names use the nationality: أثيوبي، كولومبي، أوغندي، سلڤادوري، يمني", () => {
   const names = Object.fromEntries(["hambela-natural", "salvador-la-majada", "monte-natural", "yemeni-premium", "colombia-strawberry", "colombia-melo-yelo", "uganda-rwenzori"].map((s) => [s, bySlug(s).name]));
   assert.equal(names["hambela-natural"], "أثيوبي - همبيلا - مجفف");
-  assert.equal(names["salvador-la-majada"], "سلفادوري - لاماجادا - مغسول");
+  assert.equal(names["salvador-la-majada"], "سلڤادوري - لاماجادا - مغسول");
   assert.equal(names["monte-natural"], "كولومبي - مونتي - مجفف");
   assert.equal(names["yemeni-premium"], "يمني - مجفف لاهوائي");
   assert.equal(names["colombia-strawberry"], "كولومبي - كاستيلينا - إنفيوجن");
   assert.equal(names["colombia-melo-yelo"], "كولومبي - ميلو يلو - إنفيوجن");
   assert.equal(names["uganda-rwenzori"], "أوغندي - روينزوري - مجفف");
-  for (const n of Object.values(names)) assert.ok(!/^(أثيوبيا|سلفادور|كولومبيا|اليمن|أوغندا) /.test(n), n);
+  for (const n of Object.values(names)) assert.ok(!/^(أثيوبيا|سلڤادور|كولومبيا|اليمن|أوغندا) /.test(n), n);
 });
 
 test("brewing methods: Ugandan and Ethiopian take espresso and V60, Salvador espresso only", () => {
@@ -411,7 +411,7 @@ test("tea has the new description; frozen cookies are 60 SAR with free delivery,
   assert.ok(tea.description.startsWith("مزيج حصري من") && tea.description.includes("ثلاثة أنواع مختارة"));
   assert.ok(tea.descriptionEn.includes("three selected types"));
   const cookies = bySlug("las-frozen-cookies");
-  assert.ok(cookies.specs.includes("التوصيل مجاني، لجدة والرياض فقط.") && cookies.specs.includes("التحضير والتوصيل خلال 3 أيام."));
+  assert.ok(cookies.specs.includes("التوصيل متاح ومجاني لجدة والرياض فقط.") && cookies.specs.includes("التحضير والتوصيل خلال 3 أيام."));
   assert.equal(cookies.specs.length, cookies.specsEn.length);
   // cookies alone: no delivery fee, even under SAR 100
   const alone = store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }]);

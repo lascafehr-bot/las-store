@@ -16,8 +16,8 @@ const ORDINAL_AR = ["الأولى", "الثانية", "الثالثة", "الر�
 const ORDINAL_EN = ["1st", "2nd", "3rd", "4th", "5th"];
 
 export const RECIPE_TEXT = {
-  ar: { title: "طريقة التحضير - V60", hot: "ساخن", cold: "بارد" },
-  en: { title: "Brew recipe - V60", hot: "Hot", cold: "Iced" },
+  ar: { title: "طريقة التحضير - V60", heading: "طريقة التحضير", hot: "ساخن", cold: "بارد", espresso: "إسبريسو" },
+  en: { title: "Brew recipe - V60", heading: "How to brew", hot: "Hot", cold: "Iced", espresso: "Espresso" },
 } as const;
 
 /** The recipe as plain rows and steps for one style, one drink (hot or iced) and one language. */

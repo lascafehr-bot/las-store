@@ -203,14 +203,16 @@ export const PRODUCTS: Product[] = [
     category: "merch",
     image: "/products/las-glass-cup/1.webp",
     images: ["/products/las-glass-cup/1.webp", "/products/las-glass-cup/2.webp"],
+    specs: ["الحجم: 370 مل."],
+    specsEn: ["Size: 370 ml."],
   },
   {
     id: "straw",
     slug: "las-straw",
     name: "مصاصة لاس",
     nameEn: "LAS Straw",
-    description: "مصاصة ستيل من لاس.",
-    descriptionEn: "A steel straw from LAS.",
+    description: "مصاصة ستيل من لاس، للمشروبات الباردة فقط.",
+    descriptionEn: "A steel straw from LAS, for iced drinks only.",
     price: 9,
     category: "merch",
     image: "/products/box-extras/straw-2.webp",
@@ -235,7 +237,7 @@ export const PRODUCTS: Product[] = [
       "التصميم: حسب الخيار المختار.",
       "الخامة: ورق دبل وول (Double Wall) لعزل حراري.",
       "التحمل: مناسبة للمشروبات الساخنة وتتحمل درجات الحرارة العالية.",
-      "الاستخدام: قهوة التقطير والمشروبات الحليبية.",
+      "الاستخدام: جميع مشروبات القهوة ومنتجات الحليب.",
     ],
     specsEn: [
       "Number of cups: 20.",
@@ -243,7 +245,7 @@ export const PRODUCTS: Product[] = [
       "Design: depends on the option chosen.",
       "Material: double wall paper for heat insulation.",
       "Heat: suitable for hot drinks and withstands high temperatures.",
-      "Use: drip coffee and milk-based drinks.",
+      "Use: all coffee drinks and milk products.",
     ],
   },
   {
@@ -288,7 +290,7 @@ export const PRODUCTS: Product[] = [
     image: "/products/las-frozen-cookies/1.webp",
     images: ["/products/las-frozen-cookies/1.webp", "/products/las-frozen-cookies/2.webp", "/products/las-frozen-cookies/3.webp"],
     specs: [
-      "التوصيل مجاني، لجدة والرياض فقط.",
+      "التوصيل متاح ومجاني لجدة والرياض فقط.",
       "التحضير والتوصيل خلال 3 أيام.",
       "6 قطع، الوزن الصافي 480 جرام (80 جرام للقطعة).",
       "كوكيز كلاسيك بالشوكولاتة.",
@@ -355,10 +357,10 @@ export const PRODUCTS: Product[] = [
   {
     id: "4",
     slug: "salvador-la-majada",
-    name: "سلفادوري - لاماجادا - مغسول",
+    name: "سلڤادوري - لاماجادا - مغسول",
     nameEn: "Salvador — La Majada Washed",
     description:
-      "من أراضي السلفادور، يأتي محصول لاماجادا بطابع غني يجمع بين حلاوة الكراميل وإيحاءات البندق المحمص، مع حمضية ناعمة وقوام ممتلئ يمنح الكوب عمقًا وتوازنًا واضحًا.",
+      "من أراضي السلڤادور، يأتي محصول لاماجادا بطابع غني يجمع بين حلاوة الكراميل وإيحاءات البندق المحمص، مع حمضية ناعمة وقوام ممتلئ يمنح الكوب عمقًا وتوازنًا واضحًا.",
     descriptionEn:
       "From El Salvador, La Majada has a rich character of caramel sweetness and roasted hazelnut, with soft acidity and a full body.",
     price: 63,
@@ -371,7 +373,7 @@ export const PRODUCTS: Product[] = [
     ],
     espresso: true,
     coffeeProfile: {
-      origin: { ar: "السلفادور – لاماجادا", en: "El Salvador — La Majada" },
+      origin: { ar: "السلڤادور – لاماجادا", en: "El Salvador — La Majada" },
       process: { ar: "مغسول", en: "Washed" },
       processDescription: {
         ar: "تخضع حبوب لاماجادا للمعالجة المغسولة، حيث تُزال طبقات الثمرة وتُغسل الحبوب بعناية قبل تجفيفها، مما يبرز نقاء الكوب ووضوح نكهاته، ويحافظ على توازن خصائص المحصول.",
