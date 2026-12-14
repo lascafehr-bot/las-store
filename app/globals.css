@@ -94,3 +94,111 @@ img.las-header-logo.las-header-logo-sm {
     display: none;
   }
 }
+
+/* The welcome line on the home page (components/AnnouncementBar.tsx). */
+@media (prefers-reduced-motion: no-preference) {
+  .las-welcome {
+    animation: las-unfold 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .las-welcome::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
+    transform: translateX(-100%);
+    animation: las-shine 6s ease-in-out 1.6s infinite;
+    pointer-events: none;
+  }
+
+  .las-welcome-word {
+    display: inline-block;
+    animation: las-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .las-steam {
+    animation: las-steam 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes las-unfold {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+
+@keyframes las-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.9em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes las-shine {
+  0% {
+    transform: translateX(-100%);
+  }
+  35%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes las-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  50% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+
+/* Reward points (components/PointsBadge.tsx): the bean turns and "+N" floats away when a product is added. */
+.las-points-plus {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .las-bean-spin {
+    animation: las-bean-spin 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .las-points-plus {
+    animation: las-points-plus 1.2s ease-out forwards;
+  }
+}
+
+@keyframes las-bean-spin {
+  to {
+    transform: rotate(720deg) scale(1);
+  }
+  50% {
+    transform: rotate(360deg) scale(1.5);
+  }
+}
+
+@keyframes las-points-plus {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.6rem);
+  }
+}

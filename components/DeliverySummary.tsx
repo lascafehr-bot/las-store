@@ -1,14 +1,15 @@
 "use client";
 
 import { useLocale } from "@/components/LocaleProvider";
-import { FREE_DELIVERY_FROM, carrierFor, deliveryFee } from "@/lib/delivery";
+import { FREE_DELIVERY_FROM, carrierFor, courierSubtotal, deliveryFee, type FeeLine } from "@/lib/delivery";
 import { formatPrice } from "@/lib/i18n";
 
 /** The delivery line of an order summary (free / the fee) with a hint of how much more makes it free. */
-export function DeliveryRow({ subtotal, names, hint = true }: { subtotal: number; names: string[]; hint?: boolean }) {
+export function DeliveryRow({ lines, hint = true }: { lines: FeeLine[]; hint?: boolean }) {
   const { locale, t } = useLocale();
-  const fee = deliveryFee(subtotal, names);
-  const missing = Math.max(0, FREE_DELIVERY_FROM - subtotal);
+  const fee = deliveryFee(lines);
+  const missing = Math.max(0, FREE_DELIVERY_FROM - courierSubtotal(lines));
+  const mixed = carrierFor(lines.map((l) => l.name)) === "both";
 
   return (
     <>
@@ -18,6 +19,7 @@ export function DeliveryRow({ subtotal, names, hint = true }: { subtotal: number
           {fee === 0 ? t("deliveryFree") : formatPrice(fee, locale)}
         </span>
       </div>
+      {mixed && fee > 0 && <p className="text-xs text-las-muted">{t("cookiesNotCounted")}</p>}
       {hint && fee > 0 && missing > 0 && (
         <p className="text-xs text-las-accent">{t("addForFreeDelivery").replace("{amount}", formatPrice(missing, locale))}</p>
       )}

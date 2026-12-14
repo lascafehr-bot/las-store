@@ -5,18 +5,19 @@ import Link from "next/link";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
-import { FREE_DELIVERY_FROM, deliveryFee, freeDeliverySuggestions } from "@/lib/delivery";
+import { FREE_DELIVERY_FROM, courierSubtotal, deliveryFee, freeDeliverySuggestions } from "@/lib/delivery";
 import { formatPrice, getProductName } from "@/lib/i18n";
 import { getCatalogPrice, getCatalogWeight } from "@/lib/products";
 
 /** How far the cart is from free delivery, with one-tap products that close the gap. */
 export function FreeDeliveryBar() {
-  const { items, total } = useCart();
+  const { items } = useCart();
   const { locale, t } = useLocale();
-  const free = deliveryFee(total, items.map((i) => i.name)) === 0;
-  const missing = Math.max(0, FREE_DELIVERY_FROM - total);
-  const percent = free ? 100 : Math.min(100, Math.round((total / FREE_DELIVERY_FROM) * 100));
-  const suggestions = free ? [] : freeDeliverySuggestions(total, items.map((i) => i.slug));
+  const free = deliveryFee(items) === 0;
+  const counted = courierSubtotal(items);
+  const missing = Math.max(0, FREE_DELIVERY_FROM - counted);
+  const percent = free ? 100 : Math.min(100, Math.round((counted / FREE_DELIVERY_FROM) * 100));
+  const suggestions = free ? [] : freeDeliverySuggestions(counted, items.map((i) => i.slug));
 
   return (
     <section className="border border-las-border bg-white/60 p-4 sm:p-5">

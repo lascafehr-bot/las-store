@@ -49,9 +49,20 @@ export const FREE_DELIVERY_FROM = 100;
 export const DELIVERY_FEE = 19;
 export const DELIVERY_FEE_NAME = "رسوم التوصيل / Delivery fee";
 
-/** The delivery fee for an order whose products add up to `subtotal`. An order with frozen cookies (LAS's own delivery) never pays it. */
-export const deliveryFee = (subtotal: number, names?: string[]): number =>
-  names?.some((n) => isOwnDeliveryItem(n)) || subtotal >= FREE_DELIVERY_FROM ? 0 : DELIVERY_FEE;
+export type FeeLine = { name: string; price: number; quantity: number };
+
+/** What the courier's products add up to. Frozen cookies (LAS's own free delivery) are left out, as is the fee line. */
+export const courierSubtotal = (lines: FeeLine[]): number =>
+  Math.round(lines.filter((l) => !isOwnDeliveryItem(l.name) && !isDeliveryFeeItem(l.name)).reduce((sum, l) => sum + l.price * l.quantity, 0) * 100) / 100;
+
+/**
+ * The delivery fee of an order. Cookies always travel free and do not count: the rest of the order pays the fee unless it
+ * reaches the free-delivery amount on its own. Cookies alone (or an empty cart) pay nothing.
+ */
+export function deliveryFee(lines: FeeLine[]): number {
+  const subtotal = courierSubtotal(lines);
+  return subtotal > 0 && subtotal < FREE_DELIVERY_FROM ? DELIVERY_FEE : 0;
+}
 
 /** True for the order line that holds the fee (it must not count as a product, e.g. in the parcel's weight). */
 export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsWith("رسوم التوصيل");

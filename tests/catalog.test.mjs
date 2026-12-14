@@ -120,12 +120,14 @@ test("Aramex weighs a box as a whole box, and coffee weights are unchanged", () 
 });
 
 test("delivery is free from SAR 100 (100 itself is free); below that the fee is SAR 19", () => {
-  assert.equal(dl.deliveryFee(0), 19);
-  assert.equal(dl.deliveryFee(93), 19);
-  assert.equal(dl.deliveryFee(99.99), 19);
-  assert.equal(dl.deliveryFee(100), 0);
-  assert.equal(dl.deliveryFee(100.01), 0);
-  assert.equal(dl.deliveryFee(335), 0);
+  const fee = (price) => dl.deliveryFee([{ name: "شاي لاس", price, quantity: 1 }]);
+  assert.equal(dl.deliveryFee([]), 0, "nothing to deliver");
+  assert.equal(fee(1), 19);
+  assert.equal(fee(93), 19);
+  assert.equal(fee(99.99), 19);
+  assert.equal(fee(100), 0);
+  assert.equal(fee(100.01), 0);
+  assert.equal(fee(335), 0);
 });
 
 test("the server adds the fee to the total and keeps it as its own order line", () => {
@@ -417,11 +419,15 @@ test("tea has the new description; frozen cookies are 60 SAR with free delivery,
   const alone = store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }]);
   assert.equal(alone.total, 60);
   assert.equal(alone.items.length, 1, "no fee line");
-  assert.equal(dl.deliveryFee(60, ["كوكيز لاس المجمد"]), 0);
-  // with cookies in the order there is no delivery fee at all, whatever else is in it
-  assert.equal(dl.deliveryFee(85, ["كوكيز لاس المجمد", "شاي لاس"]), 0);
-  assert.equal(dl.deliveryFee(25, ["شاي لاس"]), 19, "without cookies the usual rule stands");
-  assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]).total, 60 + 44);
+  const cookie = { name: "كوكيز لاس المجمد", price: 60, quantity: 1 };
+  assert.equal(dl.deliveryFee([cookie]), 0);
+  // cookies travel free but do not make the rest of the order free, and do not count towards the 100
+  assert.equal(dl.deliveryFee([cookie, { name: "شاي لاس", price: 44, quantity: 1 }]), 19);
+  assert.equal(dl.deliveryFee([{ ...cookie, quantity: 3 }, { name: "شاي لاس", price: 44, quantity: 1 }]), 19);
+  assert.equal(dl.deliveryFee([cookie, { name: "شاي لاس", price: 44, quantity: 3 }]), 0, "the rest reaches 100 on its own");
+  const mixed = store.priceItems([{ slug: "las-frozen-cookies", quantity: 1 }, { slug: "las-tea", quantity: 1 }]);
+  assert.equal(mixed.total, 60 + 44 + 19);
+  assert.equal(mixed.items.at(-1).name, dl.DELIVERY_FEE_NAME);
   assert.equal(store.priceItems([{ slug: "las-frozen-cookies", quantity: 2 }]).total, 120);
 });
 

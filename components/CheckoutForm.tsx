@@ -316,11 +316,11 @@ export function CheckoutForm() {
             ))}
           </ul>
           <div className="mb-3 space-y-2">
-            <DeliveryRow subtotal={total} names={items.map((i) => i.name)} />
+            <DeliveryRow lines={items} />
           </div>
           <div className="flex justify-between font-bold">
             <span>{t("total")}</span>
-            <span>{formatPrice(total + deliveryFee(total, items.map((i) => i.name)), locale)}</span>
+            <span>{formatPrice(total + deliveryFee(items), locale)}</span>
           </div>
         </div>
 

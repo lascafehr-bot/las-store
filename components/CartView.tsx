@@ -4,8 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/components/CartProvider";
 import { DeliveryRow } from "@/components/DeliverySummary";
+import { Bean } from "@/components/PointsBadge";
 import { FreeDeliveryBar } from "@/components/FreeDeliveryBar";
 import { deliveryFee } from "@/lib/delivery";
+import { pointsFor, pointsText } from "@/lib/points";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
@@ -91,12 +93,16 @@ export function CartView() {
             <span className="text-las-muted">{t("productsSubtotal")}</span>
             <span className="font-medium text-las-primary">{formatPrice(total, locale)}</span>
           </div>
-          <DeliveryRow subtotal={total} names={items.map((i) => i.name)} hint={false} />
+          <DeliveryRow lines={items} hint={false} />
           <div className="flex justify-between border-t border-las-border pt-2">
             <span className="font-bold text-las-primary">{t("total")}</span>
-            <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(total, items.map((i) => i.name)), locale)}</span>
+            <span className="font-bold text-las-primary">{formatPrice(total + deliveryFee(items), locale)}</span>
           </div>
         </div>
+        <p className="mt-3 flex items-center gap-2 rounded-full border border-[#d9b99b] bg-[#f3e6d6] px-3 py-2 text-xs font-bold text-las-primary">
+          <Bean />
+          {t("orderEarnsPoints").replace("{points}", pointsText(pointsFor(total), locale))}
+        </p>
         <p className="mt-3 text-xs leading-relaxed text-las-muted">{t("checkoutNote")}</p>
         <Link
           href="/checkout"

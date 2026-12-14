@@ -1,0 +1,10 @@
+// LAS reward points: one point for each riyal of products (the delivery fee earns nothing).
+import type { Locale } from "./i18n";
+
+export const pointsFor = (amount: number): number => Math.max(0, Math.floor(amount));
+
+/** "9 نقاط" / "44 نقطة" / "44 points". */
+export function pointsText(points: number, locale: Locale): string {
+  if (locale === "en") return `${points} ${points === 1 ? "point" : "points"}`;
+  return `${points} ${points >= 3 && points <= 10 ? "نقاط" : "نقطة"}`;
+}

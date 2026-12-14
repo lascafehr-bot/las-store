@@ -10,6 +10,7 @@ import { PreparationCard } from "@/components/BrewRecipe";
 import { CoffeeProfileSheet } from "@/components/CoffeeProfileSheet";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { PointsBadge } from "@/components/PointsBadge";
 import { Price } from "@/components/Price";
 import { type CategoryId } from "@/lib/config";
 import { SAUDI_CITIES } from "@/lib/cities";
@@ -210,6 +211,9 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         {selectedPrice > 0 ? (
           <div className="flex flex-wrap items-center gap-3">
             <Price amount={selectedPrice} size="detail" hint={isBean ? weightText : undefined} oldAmount={product.oldPrice} />
+            <div className="basis-full">
+              <PointsBadge amount={selectedPrice} slug={product.slug} />
+            </div>
             {discountPercent(product) > 0 && (
               <span className="rounded-sm bg-red-700 px-2 py-0.5 text-xs font-bold text-white">
                 {t("discountBadge").replace("{pct}", String(discountPercent(product)))}

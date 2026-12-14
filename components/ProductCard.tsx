@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AddToCartButton } from "@/components/AddToCartButton";
 import { useLocale } from "@/components/LocaleProvider";
+import { PointsBadge } from "@/components/PointsBadge";
 import { Price } from "@/components/Price";
 import { getProductDescription, getProductName } from "@/lib/i18n";
 import {
@@ -81,6 +82,7 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
         {catalogPrice > 0 && (
           <div className="mt-auto pt-3">
             <Price amount={catalogPrice} hint={weightHint} oldAmount={product.oldPrice} />
+            <PointsBadge amount={catalogPrice} slug={product.slug} />
             <CatalogAddToCart product={product} />
           </div>
         )}

@@ -53,7 +53,7 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
   });
   const subtotal = Math.round(priced.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) * 100) / 100;
   // Delivery is free from SAR 100 of products; below that the fee is its own order line, so every list and email adds up.
-  const fee = deliveryFee(subtotal, priced.map((i) => i.name));
+  const fee = deliveryFee(priced.map((i) => ({ name: i.name, price: i.unit_price, quantity: i.quantity })));
   if (fee > 0) priced.push({ name: DELIVERY_FEE_NAME, unit_price: fee, quantity: 1, slug: "delivery-fee", options: "" });
   return { items: priced, total: Math.round((subtotal + fee) * 100) / 100 };
 }

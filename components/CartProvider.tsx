@@ -1,5 +1,6 @@
 "use client";
 
+import { ADDED_EVENT } from "@/components/PointsBadge";
 import {
   createContext,
   useCallback,
@@ -49,6 +50,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (item: Omit<CartItem, "lineId" | "quantity"> & { quantity?: number }) => {
       const lineId = getLineId(item);
       const qty = item.quantity ?? 1;
+      window.dispatchEvent(new CustomEvent(ADDED_EVENT, { detail: item.slug }));
 
       setItems((current) => {
         const existing = current.find((c) => c.lineId === lineId);
