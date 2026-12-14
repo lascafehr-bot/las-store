@@ -58,6 +58,31 @@ export function priceItems(items: ClientItem[]): { items: PricedItem[]; total: n
   return { items: priced, total: Math.round((subtotal + fee) * 100) / 100 };
 }
 
+export const TEST_ORDER_NAME = "طلب تجريبي / TEST ORDER";
+export const TEST_ORDER_TOTAL = 1;
+
+/**
+ * A staff test order: with the right code the whole order costs SAR 1. The products stay on the order (at 0, so the lines
+ * still add up) and one line holds the riyal. A wrong, expired or switched-off code is refused, never silently ignored,
+ * so nobody pays the full price thinking the code worked.
+ */
+export function applyTestCode(
+  priced: { items: PricedItem[]; total: number },
+  code: string,
+  env: { TEST_CODE?: string; TEST_CODE_UNTIL?: string },
+  now: Date = new Date(),
+): { items: PricedItem[]; total: number } {
+  if (!code) return priced;
+  const wanted = (env.TEST_CODE ?? "").trim().toUpperCase();
+  const until = (env.TEST_CODE_UNTIL ?? "").trim();
+  const today = new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10); // Riyadh is UTC+3
+  const on = wanted !== "" && /^\d{4}-\d{2}-\d{2}$/.test(until) && today <= until;
+  if (!on || code.trim().toUpperCase() !== wanted) throw new HttpError(400, "invalid_code");
+  const items = priced.items.filter((i) => i.slug !== "delivery-fee").map((i) => ({ ...i, unit_price: 0 }));
+  items.push({ name: TEST_ORDER_NAME, unit_price: TEST_ORDER_TOTAL, quantity: 1, slug: "test-order", options: "" });
+  return { items, total: TEST_ORDER_TOTAL };
+}
+
 /** Merchant order id: alphanumeric only (guide §4.1: avoid spaces and special characters). */
 export function newOrderNumber(): string {
   const d = new Date();

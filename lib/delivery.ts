@@ -65,7 +65,7 @@ export function deliveryFee(lines: FeeLine[]): number {
 }
 
 /** True for the order line that holds the fee (it must not count as a product, e.g. in the parcel's weight). */
-export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsWith("رسوم التوصيل");
+export const isDeliveryFeeItem = (name: string): boolean => (name ?? "").startsWith("رسوم التوصيل") || (name ?? "").startsWith("طلب تجريبي");
 
 // ---- products delivered only to some cities (e.g. frozen goods) ------------------------------------------------------
 import { CITY_ALIASES, SAUDI_CITIES } from "./cities";

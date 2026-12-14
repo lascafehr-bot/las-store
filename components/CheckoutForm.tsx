@@ -38,6 +38,7 @@ export function CheckoutForm() {
     .join(locale === "en" ? " and " : " و");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -109,6 +110,7 @@ export function CheckoutForm() {
           address: address.trim(),
           notes: notes.trim(),
           shortCode: shortCode.trim(),
+          code: code.trim(),
           location: point ?? undefined,
         }),
       });
@@ -120,7 +122,9 @@ export function CheckoutForm() {
       }
       if (!res.ok || !data?.redirect?.url) {
         setError(
-          data?.error === "invalid_cart"
+          data?.error === "invalid_code"
+            ? t("errorCode")
+            : data?.error === "invalid_cart"
             ? t("errorCartInvalid")
             : data?.error === "invalid_phone"
               ? t("errorPhone")
@@ -323,6 +327,12 @@ export function CheckoutForm() {
             <span>{formatPrice(total + deliveryFee(items), locale)}</span>
           </div>
         </div>
+
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium">{t("codeLabel")}</span>
+          <input type="text" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} dir="ltr" autoComplete="off" className={FIELD} />
+          {code.trim() && <span className="mt-1 block text-xs text-las-muted">{t("codeHint")}</span>}
+        </label>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 

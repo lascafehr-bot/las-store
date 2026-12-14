@@ -17,6 +17,10 @@ export interface Env {
   SITE_URL: string;
   SUPABASE_URL: string;
   SUPABASE_SERVICE_ROLE_KEY: string;
+  // Staff test orders: while TEST_CODE is set and TEST_CODE_UNTIL (YYYY-MM-DD, Riyadh, inclusive) has not passed, that
+  // code makes an order cost SAR 1. Remove either one to switch it off. Never put the code itself in the repository.
+  TEST_CODE?: string; // secret
+  TEST_CODE_UNTIL?: string; // secret
   // Order emails (Resend). All optional: without RESEND_API_KEY and EMAIL_FROM no email is sent and nothing else changes.
   RESEND_API_KEY?: string; // secret
   EMAIL_FROM?: string; // e.g. "LAS CAFE <orders@lascafe.sa>" (the domain must be verified in Resend)

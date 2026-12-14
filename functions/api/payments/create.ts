@@ -6,6 +6,7 @@ import { buildNotes, citiesAllowedFor, cityIsAllowed, isSaudiPoint, normalizeSho
 import { saudiMobile } from "../../../lib/phone";
 import {
   HttpError,
+  applyTestCode,
   checkoutFingerprint,
   createOrder,
   failOrder,
@@ -43,6 +44,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       notes?: string;
       shortCode?: string;
       location?: { lat: number; lng: number };
+      code?: string;
     };
 
     const name = clean(body.customer?.name, 100);
@@ -60,9 +62,10 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     if (rawCode && !shortCode) throw new HttpError(400, "invalid_short_code");
     const point = isSaudiPoint(body.location) ? body.location : null;
 
-    const { items, total } = priceItems(body.items);
+    const priced = priceItems(body.items);
     // A product with a delivery area (e.g. frozen goods) only goes to its cities.
-    if (!cityIsAllowed(city, citiesAllowedFor(items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
+    if (!cityIsAllowed(city, citiesAllowedFor(priced.items.map((i) => i.slug)))) throw new HttpError(400, "city_not_allowed");
+    const { items, total } = applyTestCode(priced, clean(body.code, 40), env);
 
     // Duplicate-payment guard: if this exact cart (same phone) was already paid, do not start another payment.
     const fingerprint = await checkoutFingerprint(phone, items, total);

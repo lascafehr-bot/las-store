@@ -459,3 +459,21 @@ test("the frozen cookies page says how to bake them", () => {
   assert.ok(prep.steps[0].ar.includes("190") && prep.steps[0].ar.includes("8 – 10"));
   assert.ok(prep.steps[0].en.includes("190") && prep.steps[0].en.includes("8 – 10"));
 });
+
+test("a staff test code makes the order SAR 1, only while it is switched on", () => {
+  const priced = store.priceItems([{ slug: "las-tea", quantity: 1 }, { slug: "las-frozen-cookies", quantity: 1 }]);
+  const env = { TEST_CODE: "TRIAL-7Q", TEST_CODE_UNTIL: "2026-12-20" };
+  const now = new Date("2026-12-15T09:00:00Z");
+  assert.equal(store.applyTestCode(priced, "", env, now), priced, "no code, nothing changes");
+  const test1 = store.applyTestCode(priced, " trial-7q ", env, now);
+  assert.equal(test1.total, 1);
+  assert.equal(test1.items.reduce((s, i) => s + i.unit_price * i.quantity, 0), 1, "the lines add up to the total");
+  assert.equal(test1.items.length, 3, "both products and the test line; no delivery fee line");
+  assert.ok(dl.isDeliveryFeeItem(test1.items.at(-1).name), "the test line is money, not a parcel");
+  for (const [code, e, at] of [
+    ["WRONG", env, now],
+    ["TRIAL-7Q", {}, now],
+    ["TRIAL-7Q", { TEST_CODE: "TRIAL-7Q" }, now],
+    ["TRIAL-7Q", env, new Date("2026-12-20T21:00:00Z")], // already the 21st in Riyadh
+  ]) assert.throws(() => store.applyTestCode(priced, code, e, at), /invalid_code/);
+});
