@@ -81,6 +81,9 @@ export function Hero() {
  */
 function Film({ from, onTime }: { from: number; onTime?: (seconds: number) => void }) {
   const video = useRef<HTMLVideoElement>(null);
+  // Until the film is really running it is invisible over a still of the same moment, so a phone or browser that refuses
+  // to start it never draws its own play button.
+  const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const v = video.current;
@@ -108,23 +111,28 @@ function Film({ from, onTime }: { from: number; onTime?: (seconds: number) => vo
   }, [from]);
 
   return (
-    <video
-      ref={video}
-      src={VIDEO}
-      autoPlay
-      loop
-      muted
-      playsInline
-      preload="auto"
-      disablePictureInPicture
-      tabIndex={-1}
-      aria-hidden="true"
-      onTimeUpdate={(e) => {
-        const v = e.currentTarget;
-        if (v.currentTime >= END) v.currentTime = 0;
-        onTime?.(v.currentTime);
-      }}
-      className="h-full min-w-0 flex-1 object-cover"
-    />
+    <div className="relative h-full min-w-0 flex-1 bg-cover bg-center" style={{ backgroundImage: `url(/media/banner-${from}.jpg)` }}>
+      <video
+        ref={video}
+        src={VIDEO}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        disablePictureInPicture
+        tabIndex={-1}
+        aria-hidden="true"
+        onPlaying={() => setRunning(true)}
+        onPause={() => setRunning(false)}
+        onTimeUpdate={(e) => {
+          const v = e.currentTarget;
+          if (!v.paused) setRunning(true);
+          if (v.currentTime >= END) v.currentTime = 0;
+          onTime?.(v.currentTime);
+        }}
+        className={`pointer-events-none h-full w-full object-cover ${running ? "opacity-100" : "opacity-0"}`}
+      />
+    </div>
   );
 }
