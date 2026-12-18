@@ -10,6 +10,6 @@ export function pointsText(points: number, locale: Locale): string {
 }
 
 // ---- spending points --------------------------------------------------------------------------------------------------
-/** A free product costs this many points for each riyal of its price (tea, SAR 44 = 352 points). */
-export const REDEEM_PER_RIYAL = 8;
+/** A free product costs this many points for each riyal of its price (tea, SAR 44 = 308 points). */
+export const REDEEM_PER_RIYAL = 7;
 export const redeemCost = (price: number): number => Math.round(price * REDEEM_PER_RIYAL);
