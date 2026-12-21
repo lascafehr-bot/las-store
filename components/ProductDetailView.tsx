@@ -12,6 +12,7 @@ import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { PointsBadge } from "@/components/PointsBadge";
 import { Price } from "@/components/Price";
+import { flyToCart } from "@/lib/fly-to-cart";
 import { type CategoryId } from "@/lib/config";
 import { SAUDI_CITIES } from "@/lib/cities";
 import type { BrewStyle } from "@/lib/recipes";
@@ -344,7 +345,10 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
           <div className="flex flex-col gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={addToCart}
+              onClick={(e) => {
+                addToCart();
+                flyToCart(e.currentTarget, activeImage);
+              }}
               disabled={needsPicks}
               className="flex-1 rounded-sm border border-las-primary px-8 py-3.5 text-sm font-semibold text-las-primary transition-colors hover:bg-las-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
             >

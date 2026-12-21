@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { carrierFor } from "@/lib/delivery";
 import { useLocale } from "@/components/LocaleProvider";
+import { SealedParcel } from "@/components/SealedParcel";
 import { STORE_CONFIG } from "@/lib/config";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
@@ -127,13 +128,8 @@ export function OrderConfirmation() {
     // Paid, but this browser no longer holds the order details (e.g. a different device).
     return (
       <div className="mx-auto max-w-2xl py-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-2xl text-green-700">
-          ✓
-        </div>
-        <h1 className="text-2xl font-bold text-las-primary sm:text-3xl">{t("orderConfirmed")}</h1>
-        <p className="mt-2 text-sm text-las-muted">
-          {t("orderNumber")} <span className="font-bold text-las-primary">{orderId}</span>
-        </p>
+        <SealedParcel orderId={orderId as string} />
+        <h1 className="mt-5 text-2xl font-bold text-las-primary sm:text-3xl">{t("orderConfirmed")}</h1>
         {paidTotal != null && <p className="mt-1 text-sm font-bold">{formatPrice(paidTotal, locale)}</p>}
         <div className="mt-6">
           <Link href="/" className="text-sm font-medium text-las-accent hover:text-las-accent-hover">
@@ -162,14 +158,8 @@ export function OrderConfirmation() {
   return (
     <div className="mx-auto max-w-2xl">
       <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-2xl text-green-700">
-          ✓
-        </div>
-        <h1 className="text-2xl font-bold text-las-primary sm:text-3xl">{t("orderConfirmed")}</h1>
-        <p className="mt-2 text-sm text-las-muted">
-          {t("orderNumber")}{" "}
-          <span className="font-bold text-las-primary">{order.id}</span>
-        </p>
+        <SealedParcel orderId={order.id} to={order.fulfillment.type === "pickup" ? order.customer.name : `${order.customer.name} — ${order.fulfillment.city}`} />
+        <h1 className="mt-5 text-2xl font-bold text-las-primary sm:text-3xl">{t("orderConfirmed")}</h1>
       </div>
 
       <div className="space-y-4 border border-las-border bg-las-bg p-6">

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { useLocale } from "@/components/LocaleProvider";
+import { flyToCart } from "@/lib/fly-to-cart";
 
 type AddToCartButtonProps = {
   slug: string;
@@ -32,7 +33,8 @@ export function AddToCartButton({
   const [added, setAdded] = useState(false);
   const buttonLabel = label ?? t("addToCart");
 
-  function handleClick() {
+  function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
+    flyToCart(e.currentTarget, image);
     addItem({ slug, name, price, image, color, weight });
     setAdded(true);
     setTimeout(() => setAdded(false), 2000);

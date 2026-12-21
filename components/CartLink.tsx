@@ -12,6 +12,7 @@ export function CartLink({ iconOnly = false }: { iconOnly?: boolean }) {
     <Link
       href="/cart"
       aria-label={t("cart")}
+      data-cart-link
       className={`relative inline-flex items-center transition-colors ${
         iconOnly
           ? "h-9 w-9 justify-center rounded-xl text-black hover:text-black/70"
@@ -36,10 +37,9 @@ export function CartLink({ iconOnly = false }: { iconOnly?: boolean }) {
 function CartIcon() {
   return (
     <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-[1.5]" aria-hidden="true">
-      <path d="M6 6h15l-1.5 9h-12z" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M6 6L5 3H2" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="9" cy="20" r="1" fill="currentColor" stroke="none" />
-      <circle cx="18" cy="20" r="1" fill="currentColor" stroke="none" />
+      {/* a paper shopping bag */}
+      <path d="M5 8h14l1 13H4z" strokeLinejoin="round" />
+      <path d="M8.5 10V6.5a3.5 3.5 0 017 0V10" strokeLinecap="round" />
     </svg>
   );
 }
