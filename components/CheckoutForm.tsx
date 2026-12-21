@@ -443,9 +443,30 @@ export function CheckoutForm() {
           <button
             type="submit"
             disabled={submitting || (step > 0 && cityBlocked)}
-            className="flex-1 rounded-lg bg-las-primary py-3.5 text-sm font-semibold text-white hover:bg-las-primary-hover disabled:opacity-60"
+            className="group relative flex-1 overflow-hidden rounded-lg bg-las-primary px-3 pb-8 pt-3.5 text-sm font-semibold text-white transition active:scale-[0.98] hover:bg-las-primary-hover disabled:opacity-60"
           >
-            {step < 2 ? t("nextStep") : submitting ? t("confirming") : `${t("confirmOrder")} · ${formatPrice(total + deliveryFee(items), locale)}`}
+            {step === 0 ? t("nextWhere") : step === 1 ? t("nextPay") : submitting ? t("confirming") : `${t("sendParcel")} · ${formatPrice(total + deliveryFee(items), locale)}`}
+            {/* the road: the truck is as far along it as the customer is in the checkout */}
+            <span aria-hidden="true" className="pointer-events-none absolute inset-x-3 bottom-1.5 h-5">
+              <span className="absolute inset-x-0 bottom-0 border-b-2 border-dashed border-white/30" />
+              <span
+                className="absolute bottom-0.5 transition-[inset-inline-start] duration-700 ease-in-out motion-reduce:transition-none"
+                style={{ insetInlineStart: submitting ? "calc(100% + 40px)" : `calc(${step * 50}% - ${step * 16}px)` }}
+              >
+                <svg viewBox="0 0 32 20" className="h-5 w-8 transition-transform group-hover:-translate-y-0.5">
+                  {/* drawn facing right; mirrored in Arabic, where it drives to the left (the lettering is not mirrored) */}
+                  <g transform={locale === "en" ? undefined : "translate(32 0) scale(-1 1)"}>
+                    <rect x="1" y="1" width="19" height="13" rx="1.5" fill="#c08a57" />
+                    <path d="M21 5h5.5l4.5 5v4H21z" fill="#fff" />
+                    <circle cx="8" cy="16" r="3" fill="#fff" />
+                    <circle cx="25" cy="16" r="3" fill="#fff" />
+                  </g>
+                  <text x={locale === "en" ? 10.5 : 21.5} y="10" textAnchor="middle" fontSize="7" fontWeight="700" fill="#232f52">
+                    LAS
+                  </text>
+                </svg>
+              </span>
+            </span>
           </button>
         </div>
 
