@@ -5,9 +5,10 @@ import { useAccount } from "@/lib/account-client";
 import { pointsText } from "@/lib/points";
 import { rewardOptions } from "@/lib/rewards";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { DeliveryCard, DeliveryRow } from "@/components/DeliverySummary";
+import { ParcelLabel } from "@/components/ParcelLabel";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
@@ -17,7 +18,10 @@ import { saudiMobile } from "@/lib/phone";
 import { saveLastOrder, type Order } from "@/lib/orders";
 
 const OTHER_CITY = "__other";
-const FIELD = "w-full border border-las-border bg-white px-3 py-2.5 text-sm outline-none focus:border-las-primary";
+// shown as buttons; the rest of the list sits behind "more cities"
+const QUICK_CITIES = ["جدة", "الرياض", "مكة المكرمة", "المدينة المنورة", "الدمام", "الخبر"];
+const BIG = "w-full rounded-lg border border-las-border bg-white px-3 py-3 text-base outline-none focus:border-las-primary";
+const STEPS = ["stepYou", "stepWhere", "stepPay"] as const;
 
 /** The free products the signed-in customer can add with their points. */
 function RewardPicker({ balance, chosen, onChange }: { balance: number; chosen: string[]; onChange: (keys: string[]) => void }) {
@@ -84,6 +88,9 @@ export function CheckoutForm() {
   const account = useAccount();
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [step, setStep] = useState(0);
+  const [moreCities, setMoreCities] = useState(false);
+  const top = useRef<HTMLFormElement>(null);
 
   if (items.length === 0) {
     return (
@@ -110,34 +117,40 @@ export function CheckoutForm() {
     );
   }
 
+  function goTo(next: number) {
+    setError("");
+    setStep(next);
+    top.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }
+
+  /** What is still wrong on a step, as a message; empty when the step is complete. */
+  function stepError(n: number): string {
+    if (n === 0) {
+      if (!name.trim() || !phone.trim()) return t("errorNamePhone");
+      if (!saudiMobile(phone)) return t("errorPhone");
+    }
+    if (n === 1) {
+      if (!city.trim() || !address.trim()) return t("errorDelivery");
+      if (cityBlocked) return t("onlyCities").replace("{cities}", allowedNames);
+      if (shortCode.trim() && !normalizeShortCode(shortCode)) return t("errorShortCode");
+    }
+    return "";
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
 
-    if (!name.trim() || !phone.trim()) {
-      setError(t("errorNamePhone"));
-      return;
+    // steps before the current one are checked again: a reward ticked at payment can limit the city
+    for (let n = 0; n <= step && n < 2; n++) {
+      const problem = stepError(n);
+      if (problem) {
+        if (n !== step) goTo(n);
+        setError(problem);
+        return;
+      }
     }
-
-    if (!saudiMobile(phone)) {
-      setError(t("errorPhone"));
-      return;
-    }
-
-    if (!city.trim() || !address.trim()) {
-      setError(t("errorDelivery"));
-      return;
-    }
-
-    if (cityBlocked) {
-      setError(t("onlyCities").replace("{cities}", allowedNames));
-      return;
-    }
-
-    if (shortCode.trim() && !normalizeShortCode(shortCode)) {
-      setError(t("errorShortCode"));
-      return;
-    }
+    if (step < 2) return goTo(step + 1);
 
     setSubmitting(true);
 
@@ -209,191 +222,201 @@ export function CheckoutForm() {
     }
   }
 
+  const chip = (on: boolean) =>
+    `rounded-full border px-4 py-2 text-sm ${on ? "border-las-primary bg-las-primary font-semibold text-white" : "border-las-border bg-white text-las-primary hover:border-las-primary"}`;
+  const quick = QUICK_CITIES.includes(citySel);
+  const showMore = moreCities || Boolean(citySel && !quick);
+  const cityName = (ar: string) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar);
+
   return (
-    <form onSubmit={handleSubmit} className="grid gap-10 lg:grid-cols-[1fr_360px]">
-      <div className="space-y-8">
-        <section className="border border-las-border bg-las-bg p-6">
-          <h2 className="mb-4 text-lg font-bold text-las-primary">{t("customerDetails")}</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block sm:col-span-2">
-              <span className="mb-1 block text-sm font-medium">{t("fullName")}</span>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-                className="w-full border border-las-border px-3 py-2.5 text-sm outline-none focus:border-las-primary"
-              />
-            </label>
+    <form ref={top} onSubmit={handleSubmit} className="mx-auto grid max-w-5xl scroll-mt-24 gap-6 lg:grid-cols-[360px_1fr] lg:gap-10">
+      <div className="h-fit lg:sticky lg:top-24">
+        <ParcelLabel
+          name={name}
+          phone={phone}
+          city={city.trim() ? cityName(city.trim()) : ""}
+          address={address}
+          count={items.reduce((sum, i) => sum + i.quantity, 0)}
+          total={formatPrice(total + deliveryFee(items), locale)}
+        />
+      </div>
+
+      <div className="space-y-5">
+        <ol className="grid grid-cols-3 gap-2">
+          {STEPS.map((key, n) => (
+            <li key={key}>
+              <button
+                type="button"
+                disabled={n > step}
+                onClick={() => goTo(n)}
+                aria-current={n === step ? "step" : undefined}
+                className={`w-full border-t-4 pt-2 text-start text-xs sm:text-sm ${n <= step ? "border-las-primary font-bold text-las-primary" : "border-las-border text-las-muted"}`}
+              >
+                {t(key)}
+              </button>
+            </li>
+          ))}
+        </ol>
+
+        {step === 0 && (
+          <div className="space-y-4">
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("phone")}</span>
-              <input
-                type="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                required
-                placeholder="05xxxxxxxx"
-                className="w-full border border-las-border px-3 py-2.5 text-sm outline-none focus:border-las-primary"
-                dir="ltr"
-              />
+              <input type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="05xxxxxxxx" className={BIG} dir="ltr" />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t("fullName")}</span>
+              <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} className={BIG} />
             </label>
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("email")}</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full border border-las-border px-3 py-2.5 text-sm outline-none focus:border-las-primary"
-                dir="ltr"
-              />
+              <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={BIG} dir="ltr" />
             </label>
           </div>
-        </section>
+        )}
 
-        <section className="border border-las-border bg-las-bg p-6">
-          <h2 className="mb-4 text-lg font-bold text-las-primary">{t("delivery")}</h2>
-          <DeliveryCard names={items.map((i) => i.name)} />
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium">{t("city")}</span>
-              <select value={citySel} onChange={(e) => setCitySel(e.target.value)} required className={FIELD}>
+        {step === 1 && (
+          <div className="space-y-4">
+            <DeliveryCard names={items.map((i) => i.name)} />
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">{t("city")}</legend>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_CITIES.map((ar) => (
+                  <button
+                    key={ar}
+                    type="button"
+                    aria-pressed={citySel === ar}
+                    onClick={() => {
+                      setCitySel(ar);
+                      setMoreCities(false);
+                    }}
+                    className={chip(citySel === ar)}
+                  >
+                    {cityName(ar)}
+                  </button>
+                ))}
+                <button type="button" aria-expanded={showMore} onClick={() => setMoreCities(true)} className={chip(showMore)}>
+                  {t("moreCities")}
+                </button>
+              </div>
+            </fieldset>
+            {showMore && (
+              <select value={quick ? "" : citySel} onChange={(e) => setCitySel(e.target.value)} aria-label={t("selectCity")} className={BIG}>
                 <option value="" disabled>
                   {t("selectCity")}
                 </option>
-                {SAUDI_CITIES.map((c) => (
+                {SAUDI_CITIES.filter((c) => !QUICK_CITIES.includes(c.ar)).map((c) => (
                   <option key={c.ar} value={c.ar}>
                     {locale === "en" ? c.en : c.ar}
                   </option>
                 ))}
                 <option value={OTHER_CITY}>{t("otherCity")}</option>
               </select>
-            </label>
-            {cityBlocked && (
-              <div role="alert" className="border border-red-300 bg-red-50 p-3 text-sm text-red-800 sm:col-span-2">
-                {t("onlyCities").replace("{cities}", allowedNames)}
-              </div>
             )}
             {citySel === OTHER_CITY && (
               <label className="block">
                 <span className="mb-1 block text-sm font-medium">{t("otherCityLabel")}</span>
-                <input type="text" value={cityOther} onChange={(e) => setCityOther(e.target.value)} required maxLength={30} className={FIELD} />
+                <input type="text" value={cityOther} onChange={(e) => setCityOther(e.target.value)} maxLength={30} className={BIG} />
               </label>
             )}
-            <label className="block sm:col-span-2">
-              <span className="mb-1 block text-sm font-medium">{t("address")}</span>
-              <textarea
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                rows={2}
-                required
-                maxLength={150}
-                placeholder={t("addressHint")}
-                className={FIELD}
-              />
-            </label>
-            <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
+            {cityBlocked && (
+              <div role="alert" className="border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+                {t("onlyCities").replace("{cities}", allowedNames)}
+              </div>
+            )}
+            <div>
               <button
                 type="button"
                 onClick={useMyLocation}
                 disabled={locBusy}
-                className="rounded-sm border border-las-primary px-4 py-2 text-sm font-medium text-las-primary hover:bg-las-primary/5 disabled:opacity-60"
+                className="w-full rounded-lg border-2 border-dashed border-las-primary bg-white px-4 py-4 text-sm font-bold text-las-primary hover:bg-las-primary/5 disabled:opacity-60"
               >
                 {locBusy ? t("locating") : point ? t("updateLocation") : t("useLocation")}
               </button>
               {point && (
-                <span className="text-sm text-green-800">
+                <p className="mt-2 text-sm text-green-800">
                   ✓ {t("locationSaved")}{" "}
                   <button type="button" onClick={() => setPoint(null)} className="underline">
                     {t("removeLocation")}
                   </button>
-                </span>
+                </p>
               )}
-              {locError && <span className="text-sm text-red-600">{t("locationFailed")}</span>}
+              {locError && <p className="mt-2 text-sm text-red-600">{t("locationFailed")}</p>}
             </div>
-            <label className="block sm:col-span-2">
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t("address")}</span>
+              <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} maxLength={150} autoComplete="street-address" placeholder={t("addressHint")} className={BIG} />
+            </label>
+            <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("shortCodeLabel")}</span>
-              <input
-                type="text"
-                value={shortCode}
-                onChange={(e) => setShortCode(e.target.value.toUpperCase())}
-                maxLength={9}
-                placeholder="RAAA1234"
-                dir="ltr"
-                className={FIELD}
-              />
+              <input type="text" value={shortCode} onChange={(e) => setShortCode(e.target.value.toUpperCase())} maxLength={9} placeholder="RAAA1234" dir="ltr" className={BIG} />
               <span className="mt-1 block text-xs text-las-muted">{t("shortCodeHint")}</span>
             </label>
           </div>
-        </section>
+        )}
 
-        <section className="border border-las-border bg-las-bg p-6">
-          <h2 className="mb-4 text-lg font-bold text-las-primary">{t("notes")}</h2>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={3}
-            placeholder={t("notesPlaceholder")}
-            className="w-full border border-las-border px-3 py-2.5 text-sm outline-none focus:border-las-primary"
-          />
-        </section>
+        {step === 2 && (
+          <div className="space-y-4">
+            <div className="rounded-lg border border-las-border bg-white p-4">
+              <h2 className="mb-3 text-base font-bold text-las-primary">{t("orderSummary")}</h2>
+              <ul className="mb-3 space-y-2 border-b border-las-border pb-3 text-sm">
+                {items.map((item) => (
+                  <li key={item.lineId} className="flex justify-between gap-2">
+                    <span className="text-las-muted">
+                      {item.name}
+                      {cartItemOptions(item) ? ` (${cartItemOptions(item)})` : ""} × {item.quantity}
+                    </span>
+                    <span className="shrink-0 font-medium">{formatPrice(item.price * item.quantity, locale)}</span>
+                  </li>
+                ))}
+              </ul>
+              <div className="mb-3 space-y-2">
+                <DeliveryRow lines={items} />
+              </div>
+              <div className="flex justify-between font-bold">
+                <span>{t("total")}</span>
+                <span>{formatPrice(total + deliveryFee(items), locale)}</span>
+              </div>
+            </div>
 
-        <section className="border border-las-accent/30 bg-las-bg/80 p-6">
-          <h2 className="mb-2 text-lg font-bold text-las-primary">{t("payment")}</h2>
-          <p className="mb-3 text-sm leading-relaxed text-las-muted">
-            <span className="rounded-sm bg-las-accent/15 px-2 py-0.5 text-xs font-semibold text-las-accent">
-              {t("paymentDemo")}
-            </span>
-            {t("paymentDemoDesc")}
+            {account.signedIn && !code.trim() && <RewardPicker balance={account.balance} chosen={rewards} onChange={setRewards} />}
+
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t("notes")}</span>
+              <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} placeholder={t("notesPlaceholder")} className={BIG} />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">{t("codeLabel")}</span>
+              <input type="text" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} dir="ltr" autoComplete="off" className={BIG} />
+              {code.trim() && <span className="mt-1 block text-xs text-las-muted">{t("codeHint")}</span>}
+            </label>
+            <p className="text-sm text-las-primary">{t("paymentSimulated")}</p>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="text-sm text-red-600">
+            {error}
           </p>
-          <div className="rounded-sm border border-las-border bg-las-bg px-4 py-3 text-sm text-las-primary">
-            {t("paymentSimulated")}
-          </div>
-        </section>
-      </div>
+        )}
 
-      <aside className="h-fit space-y-4">
-        <div className="border border-las-border bg-las-bg/50 p-6">
-          <h2 className="mb-4 text-lg font-bold text-las-primary">{t("orderSummary")}</h2>
-          <ul className="mb-4 space-y-2 border-b border-las-border pb-4 text-sm">
-            {items.map((item) => (
-              <li key={item.lineId} className="flex justify-between gap-2">
-                <span className="text-las-muted">
-                  {item.name}
-                  {cartItemOptions(item) ? ` (${cartItemOptions(item)})` : ""} × {item.quantity}
-                </span>
-                <span className="shrink-0 font-medium">{formatPrice(item.price * item.quantity, locale)}</span>
-              </li>
-            ))}
-          </ul>
-          <div className="mb-3 space-y-2">
-            <DeliveryRow lines={items} />
-          </div>
-          <div className="flex justify-between font-bold">
-            <span>{t("total")}</span>
-            <span>{formatPrice(total + deliveryFee(items), locale)}</span>
-          </div>
+        <div className="flex gap-3">
+          {step > 0 && (
+            <button type="button" onClick={() => goTo(step - 1)} className="rounded-lg border border-las-primary px-5 py-3.5 text-sm font-semibold text-las-primary">
+              {t("prevStep")}
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={submitting || (step > 0 && cityBlocked)}
+            className="flex-1 rounded-lg bg-las-primary py-3.5 text-sm font-semibold text-white hover:bg-las-primary-hover disabled:opacity-60"
+          >
+            {step < 2 ? t("nextStep") : submitting ? t("confirming") : `${t("confirmOrder")} · ${formatPrice(total + deliveryFee(items), locale)}`}
+          </button>
         </div>
 
-        {account.signedIn && !code.trim() && <RewardPicker balance={account.balance} chosen={rewards} onChange={setRewards} />}
-
-        <label className="block">
-          <span className="mb-1 block text-sm font-medium">{t("codeLabel")}</span>
-          <input type="text" value={code} onChange={(e) => setCode(e.target.value)} maxLength={40} dir="ltr" autoComplete="off" className={FIELD} />
-          {code.trim() && <span className="mt-1 block text-xs text-las-muted">{t("codeHint")}</span>}
-        </label>
-
-        {error && <p className="text-sm text-red-600">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={submitting || cityBlocked}
-          className="w-full rounded-sm bg-las-primary py-3.5 text-sm font-semibold text-white hover:bg-las-primary-hover disabled:opacity-60"
-        >
-          {submitting ? t("confirming") : t("confirmOrder")}
-        </button>
-
-        <p className="text-xs leading-relaxed text-las-muted">{t("checkoutFooter")}</p>
-      </aside>
+        {step === 2 && <p className="text-xs leading-relaxed text-las-muted">{t("checkoutFooter")}</p>}
+      </div>
     </form>
   );
 }
