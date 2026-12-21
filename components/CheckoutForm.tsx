@@ -13,6 +13,7 @@ import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
 import { SAUDI_CITIES } from "@/lib/cities";
+import { findPlace } from "@/lib/geocode";
 import { citiesAllowedFor, cityIsAllowed, deliveryFee, normalizeShortCode, type GeoPoint } from "@/lib/delivery";
 import { saudiMobile } from "@/lib/phone";
 import { saveLastOrder, type Order } from "@/lib/orders";
@@ -90,6 +91,9 @@ export function CheckoutForm() {
   const [submitting, setSubmitting] = useState(false);
   const [step, setStep] = useState(0);
   const [moreCities, setMoreCities] = useState(false);
+  const [filled, setFilled] = useState(false);
+  const [showCode, setShowCode] = useState(false);
+  const autoAddress = useRef("");
   const top = useRef<HTMLFormElement>(null);
 
   if (items.length === 0) {
@@ -105,8 +109,26 @@ export function CheckoutForm() {
     if (!navigator.geolocation) return setLocError(true);
     setLocBusy(true);
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+      async (pos) => {
+        const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        setPoint(here);
+        const place = await findPlace(here, locale === "en" ? "en" : "ar");
+        if (place?.city) {
+          setCitySel(place.city);
+          setMoreCities(false);
+        } else if (place?.otherCity) {
+          setCitySel(OTHER_CITY);
+          setCityOther(place.otherCity);
+        }
+        const found = place?.address ?? "";
+        if (found) {
+          // an address the customer wrote is never replaced
+          const previous = autoAddress.current;
+          autoAddress.current = found;
+          setAddress((typed) => (!typed.trim() || typed === previous ? found : typed));
+        }
+        setFilled(Boolean(found));
+        setError("");
         setLocBusy(false);
       },
       () => {
@@ -130,7 +152,8 @@ export function CheckoutForm() {
       if (!saudiMobile(phone)) return t("errorPhone");
     }
     if (n === 1) {
-      if (!city.trim() || !address.trim()) return t("errorDelivery");
+      if (!city.trim()) return t("errorCity");
+      if (!address.trim()) return t("errorAddress");
       if (cityBlocked) return t("onlyCities").replace("{cities}", allowedNames);
       if (shortCode.trim() && !normalizeShortCode(shortCode)) return t("errorShortCode");
     }
@@ -226,6 +249,9 @@ export function CheckoutForm() {
     `rounded-full border px-4 py-2 text-sm ${on ? "border-las-primary bg-las-primary font-semibold text-white" : "border-las-border bg-white text-las-primary hover:border-las-primary"}`;
   const quick = QUICK_CITIES.includes(citySel);
   const showMore = moreCities || Boolean(citySel && !quick);
+  // a field is marked only after "next" was pressed with it still empty
+  const noCity = error === t("errorCity") && !city.trim();
+  const noAddress = error === t("errorAddress") && !address.trim();
   const cityName = (ar: string) => (locale === "en" ? SAUDI_CITIES.find((c) => c.ar === ar)?.en ?? ar : ar);
 
   return (
@@ -278,7 +304,28 @@ export function CheckoutForm() {
         {step === 1 && (
           <div className="space-y-4">
             <DeliveryCard names={items.map((i) => i.name)} />
-            <fieldset>
+            <div>
+              <button
+                type="button"
+                onClick={useMyLocation}
+                disabled={locBusy}
+                className="w-full rounded-lg border-2 border-dashed border-las-primary bg-white px-4 py-4 text-sm font-bold text-las-primary hover:bg-las-primary/5 disabled:opacity-60"
+              >
+                {locBusy ? t("locating") : point ? t("updateLocation") : t("useLocation")}
+              </button>
+              {point && !locBusy ? (
+                <p className={`mt-2 text-sm ${filled ? "text-green-800" : "text-las-accent"}`}>
+                  {filled ? `✓ ${t("locationSaved")}` : t("locationNoAddress")}{" "}
+                  <button type="button" onClick={() => setPoint(null)} className="underline">
+                    {t("removeLocation")}
+                  </button>
+                </p>
+              ) : (
+                <p className="mt-1 text-xs text-las-muted">{t("locationCredit")}</p>
+              )}
+              {locError && <p className="mt-2 text-sm text-red-600">{t("locationFailed")}</p>}
+            </div>
+            <fieldset className={noCity ? "rounded-lg border border-red-500 p-2" : ""}>
               <legend className="mb-2 text-sm font-medium">{t("city")}</legend>
               <div className="flex flex-wrap gap-2">
                 {QUICK_CITIES.map((ar) => (
@@ -324,34 +371,21 @@ export function CheckoutForm() {
                 {t("onlyCities").replace("{cities}", allowedNames)}
               </div>
             )}
-            <div>
-              <button
-                type="button"
-                onClick={useMyLocation}
-                disabled={locBusy}
-                className="w-full rounded-lg border-2 border-dashed border-las-primary bg-white px-4 py-4 text-sm font-bold text-las-primary hover:bg-las-primary/5 disabled:opacity-60"
-              >
-                {locBusy ? t("locating") : point ? t("updateLocation") : t("useLocation")}
-              </button>
-              {point && (
-                <p className="mt-2 text-sm text-green-800">
-                  ✓ {t("locationSaved")}{" "}
-                  <button type="button" onClick={() => setPoint(null)} className="underline">
-                    {t("removeLocation")}
-                  </button>
-                </p>
-              )}
-              {locError && <p className="mt-2 text-sm text-red-600">{t("locationFailed")}</p>}
-            </div>
             <label className="block">
               <span className="mb-1 block text-sm font-medium">{t("address")}</span>
-              <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} maxLength={150} autoComplete="street-address" placeholder={t("addressHint")} className={BIG} />
+              <textarea value={address} onChange={(e) => setAddress(e.target.value)} rows={2} maxLength={150} autoComplete="street-address" placeholder={t("addressHint")} aria-invalid={noAddress} className={noAddress ? `${BIG} !border-red-500` : BIG} />
             </label>
-            <label className="block">
-              <span className="mb-1 block text-sm font-medium">{t("shortCodeLabel")}</span>
-              <input type="text" value={shortCode} onChange={(e) => setShortCode(e.target.value.toUpperCase())} maxLength={9} placeholder="RAAA1234" dir="ltr" className={BIG} />
-              <span className="mt-1 block text-xs text-las-muted">{t("shortCodeHint")}</span>
-            </label>
+            {showCode || shortCode ? (
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">{t("shortCodeLabel")}</span>
+                <input type="text" value={shortCode} onChange={(e) => setShortCode(e.target.value.toUpperCase())} maxLength={9} placeholder="RAAA1234" dir="ltr" className={BIG} />
+                <span className="mt-1 block text-xs text-las-muted">{t("shortCodeHint")}</span>
+              </label>
+            ) : (
+              <button type="button" onClick={() => setShowCode(true)} className="text-sm text-las-primary underline">
+                {t("addShortCode")}
+              </button>
+            )}
           </div>
         )}
 
