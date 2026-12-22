@@ -3,7 +3,6 @@ import { Hero } from "@/components/Hero";
 import { LifestyleStrip } from "@/components/LifestyleStrip";
 import { StampCard } from "@/components/StampCard";
 import { StoreCatalog } from "@/components/StoreCatalog";
-import { TruckRoad } from "@/components/TruckRoad";
 
 export default function HomePage() {
   return (
@@ -14,7 +13,6 @@ export default function HomePage() {
       </Suspense>
       <StampCard />
       <LifestyleStrip />
-      <TruckRoad />
     </>
   );
 }
