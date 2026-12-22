@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { useCart } from "@/components/CartProvider";
 import { DeliveryCard, DeliveryRow } from "@/components/DeliverySummary";
 import { ParcelLabel } from "@/components/ParcelLabel";
+import { PaymentDown } from "@/components/PaymentDown";
 import { useLocale } from "@/components/LocaleProvider";
 import { formatPrice } from "@/lib/i18n";
 import { cartItemOptions } from "@/lib/cart";
@@ -428,10 +429,23 @@ export function CheckoutForm() {
           </div>
         )}
 
-        {error && (
-          <p role="alert" className="text-sm text-red-600">
-            {error}
-          </p>
+        {error === t("errorPayment") ? (
+          <PaymentDown
+            lines={[
+              ...items.map((i) => `• ${i.name}${cartItemOptions(i) ? ` (${cartItemOptions(i)})` : ""} × ${i.quantity}`),
+              `${t("total")}: ${formatPrice(total + deliveryFee(items), locale)}`,
+              name.trim(),
+              phone.trim(),
+              `${city.trim()} — ${address.trim()}`,
+              notes.trim(),
+            ].filter(Boolean)}
+          />
+        ) : (
+          error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )
         )}
 
         <div className="flex gap-3">
