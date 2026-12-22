@@ -258,6 +258,7 @@ export function CheckoutForm() {
   return (
     <form ref={top} onSubmit={handleSubmit} className="mx-auto grid max-w-5xl scroll-mt-24 gap-6 lg:grid-cols-[360px_1fr] lg:gap-10">
       <div className="h-fit lg:sticky lg:top-24">
+        <h2 className="mb-3 text-lg font-bold text-las-primary">{t("orderSummary")}</h2>
         <ParcelLabel
           name={name}
           phone={phone}
@@ -393,7 +394,7 @@ export function CheckoutForm() {
         {step === 2 && (
           <div className="space-y-4">
             <div className="rounded-lg border border-las-border bg-white p-4">
-              <h2 className="mb-3 text-base font-bold text-las-primary">{t("orderSummary")}</h2>
+              <h2 className="mb-3 text-base font-bold text-las-primary">{t("priceDetails")}</h2>
               <ul className="mb-3 space-y-2 border-b border-las-border pb-3 text-sm">
                 {items.map((item) => (
                   <li key={item.lineId} className="flex justify-between gap-2">
