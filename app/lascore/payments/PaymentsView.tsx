@@ -64,7 +64,7 @@ export function PaymentsView() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-las-primary">المدفوعات</h1>
-          <p className="mt-1 text-sm text-las-muted">سجل العمليات التي أكدها البنك، لمطابقتها مع كشف AlinmaPay.</p>
+          <p className="mt-1 text-sm text-las-muted">سجل العمليات التي أكدها البنك، لمطابقتها مع كشف بوابة الدفع.</p>
         </div>
         <ScopeSelect value={scope} onChange={setScope} />
       </div>

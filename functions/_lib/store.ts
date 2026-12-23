@@ -3,6 +3,7 @@ import { DELIVERY_FEE_NAME, deliveryFee } from "../../lib/delivery";
 import { getBeanWeights, getProductBySlug, isBeanProduct } from "../../lib/products";
 import type { Env } from "./env";
 import { formatAmount, gatewayLabel, INQUIRY_REQUEST_ERROR_CODES, inquirePayment } from "./alinmapay";
+import { queryClickPay } from "./clickpay";
 import { notifyOrderSettled, type EmailOrder } from "./email";
 import type { ShippingOrder } from "./aramex";
 
@@ -117,9 +118,28 @@ export type StoredOrder = {
   payment_reference: string;
   checkout_fingerprint: string | null;
   created_at: string;
+  payment_gateway?: string;
 };
 
-const ORDER_COLUMNS = "order_number,total_amount,payment_status,payment_reference,checkout_fingerprint,created_at";
+export type Provider = "alinmapay" | "clickpay";
+
+/** The gateway new orders are paid with. */
+export function activeProvider(env: Env): Provider {
+  return env.PAYMENT_GATEWAY === "clickpay" ? "clickpay" : "alinmapay";
+}
+
+/** The gateway one order was paid with: it stays with the order even after the store switches. */
+export function providerOf(order: { payment_gateway?: string }): Provider {
+  return order.payment_gateway?.startsWith("clickpay") ? "clickpay" : "alinmapay";
+}
+
+/** Recorded on each order so test payments are never mistaken for real ones. */
+function labelFor(env: Env, provider: Provider): string {
+  if (provider === "clickpay") return env.CLICKPAY_ENV === "production" ? "clickpay" : "clickpay-sandbox";
+  return gatewayLabel(env);
+}
+
+const ORDER_COLUMNS = "order_number,total_amount,payment_status,payment_reference,checkout_fingerprint,created_at,payment_gateway";
 
 /**
  * Identifies "the same checkout": same phone, same cart, same total. Used to stop a customer who already
@@ -169,7 +189,7 @@ export async function createOrder(
       p_notes: o.notes,
       p_total: o.total,
       p_fingerprint: o.fingerprint,
-      p_gateway: gatewayLabel(env),
+      p_gateway: labelFor(env, activeProvider(env)),
       p_items: o.items.map((i) => ({
         name: i.options ? `${i.name} (${i.options})` : i.name,
         quantity: i.quantity,
@@ -215,6 +235,7 @@ async function settle(
   orderNumber: string,
   status: "paid" | "failed" | "cancelled" | "review",
   responseCode: string,
+  provider: Provider = activeProvider(env),
 ): Promise<boolean> {
   const rows = await rest<unknown[]>(env, `orders?order_number=eq.${orderNumber}&payment_status=eq.pending&select=order_number`, {
     method: "PATCH",
@@ -222,7 +243,7 @@ async function settle(
     body: JSON.stringify({
       payment_status: status,
       payment_response_code: responseCode,
-      payment_gateway: gatewayLabel(env),
+      payment_gateway: labelFor(env, provider),
       ...(status === "paid" ? { paid_at: new Date().toISOString() } : {}),
     }),
   });
@@ -291,8 +312,9 @@ async function settleAndNotify(
   status: "paid" | "review",
   responseCode: string,
   waitUntil?: (promise: Promise<unknown>) => void,
+  provider?: Provider,
 ): Promise<void> {
-  const changed = await settle(env, orderNumber, status, responseCode);
+  const changed = await settle(env, orderNumber, status, responseCode, provider);
   if (!changed) return;
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     console.log(`order email skipped order=${orderNumber} (email not configured)`);
@@ -315,6 +337,50 @@ export async function failOrder(env: Env, orderNumber: string, code: string): Pr
   await settle(env, orderNumber, "failed", code);
 }
 
+type ReconcileOptions = { receiptVerified?: boolean; waitUntil?: (promise: Promise<unknown>) => void };
+
+/** A payment the gateway confirmed: "paid", unless the same cart was already paid (flagged for a manual refund). */
+async function confirmPaid(env: Env, order: StoredOrder, responseCode: string, opts: ReconcileOptions): Promise<"paid" | "review"> {
+  const provider = providerOf(order);
+  // Earlier pending orders for the same cart are checked first, so the earliest paid order always wins.
+  if (order.checkout_fingerprint) {
+    const recent = await findRecentOrders(env, order.checkout_fingerprint);
+    for (const other of recent) {
+      if (other.order_number === order.order_number) continue;
+      let state = other.payment_status;
+      if (state === "pending" && other.payment_reference && other.created_at < order.created_at) {
+        state = await reconcileOrder(env, other); // only recurses into strictly earlier orders
+      }
+      if (state === "paid") {
+        await settleAndNotify(env, order.order_number, "review", "DUPLICATE_PAYMENT", opts.waitUntil, provider);
+        return "review";
+      }
+    }
+  }
+  await settleAndNotify(env, order.order_number, "paid", responseCode, opts.waitUntil, provider);
+  return "paid";
+}
+
+/** Asks ClickPay what really happened. Anything not clearly decided is left pending or put in front of a person. */
+async function reconcileClickPay(env: Env, order: StoredOrder, opts: ReconcileOptions): Promise<StoredOrder["payment_status"]> {
+  const out = await queryClickPay(env, order.payment_reference);
+  console.log(`clickpay query order=${order.order_number} status=${out.status} code=${out.responseCode}`);
+  const sameTransaction = out.transactionId === order.payment_reference && out.orderId === order.order_number;
+  if (!sameTransaction) return "pending"; // an error answer, or not about this order: decides nothing
+  if (out.status === "A" || out.status === "H") {
+    const matches = out.amount === formatAmount(order.total_amount) && out.currency === "SAR" && out.type === "sale";
+    if (matches && out.status === "A") return confirmPaid(env, order, out.responseCode, opts);
+    await settleAndNotify(env, order.order_number, "review", matches ? "HELD" : "MISMATCH", opts.waitUntil, "clickpay");
+    return "review";
+  }
+  if (out.status === "D" || out.status === "E" || out.status === "X" || out.status === "V" || out.status === "C") {
+    const status = out.status === "C" ? "cancelled" : "failed";
+    await settle(env, order.order_number, status, out.responseCode, "clickpay");
+    return status;
+  }
+  return "pending";
+}
+
 /**
  * Asks AlinmaPay (Inquiry, guide §5.2) what really happened and updates a pending order.
  * The decision is based only on this server-to-server answer — never on browser parameters.
@@ -324,9 +390,10 @@ export async function reconcileOrder(
   order: StoredOrder,
   // receiptVerified: the caller (the receipt-URL callback) has already verified the receipt's own signature
   // (guide §6) AND that its order, transaction, amount and response code match this order.
-  opts: { receiptVerified?: boolean; waitUntil?: (promise: Promise<unknown>) => void } = {},
+  opts: ReconcileOptions = {},
 ): Promise<StoredOrder["payment_status"]> {
   if (order.payment_status !== "pending" || !order.payment_reference) return order.payment_status;
+  if (providerOf(order) === "clickpay") return reconcileClickPay(env, order, opts);
 
   const amount = formatAmount(order.total_amount);
   const out = await inquirePayment(env, { transactionId: order.payment_reference, orderId: order.order_number, amount });
@@ -349,31 +416,14 @@ export async function reconcileOrder(
       out.transactionId === order.payment_reference &&
       formatAmount(out.amount) === amount;
     if (!matches) {
-      await settleAndNotify(env, order.order_number, "review", "MISMATCH", opts.waitUntil);
+      await settleAndNotify(env, order.order_number, "review", "MISMATCH", opts.waitUntil, "alinmapay");
       return "review";
     }
     if (out.signatureValid !== true && opts.receiptVerified !== true) {
-      await settleAndNotify(env, order.order_number, "review", "BAD_SIGNATURE", opts.waitUntil);
+      await settleAndNotify(env, order.order_number, "review", "BAD_SIGNATURE", opts.waitUntil, "alinmapay");
       return "review";
     }
-    // Same cart + phone already paid in the last 30 minutes: flag for a manual refund instead of double-fulfilling.
-    // Earlier pending orders for the same cart are checked first, so the earliest paid order always wins.
-    if (order.checkout_fingerprint) {
-      const recent = await findRecentOrders(env, order.checkout_fingerprint);
-      for (const other of recent) {
-        if (other.order_number === order.order_number) continue;
-        let state = other.payment_status;
-        if (state === "pending" && other.payment_reference && other.created_at < order.created_at) {
-          state = await reconcileOrder(env, other); // only recurses into strictly earlier orders
-        }
-        if (state === "paid") {
-          await settleAndNotify(env, order.order_number, "review", "DUPLICATE_PAYMENT", opts.waitUntil);
-          return "review";
-        }
-      }
-    }
-    await settleAndNotify(env, order.order_number, "paid", out.responseCode, opts.waitUntil);
-    return "paid";
+    return confirmPaid(env, order, out.responseCode, opts);
   }
   if (out.result === "FAILURE") {
     // The gateway rejected our inquiry request / merchant setup (e.g. 619 country, 622 IP, 225 password), which says
@@ -381,12 +431,12 @@ export async function reconcileOrder(
     // "failed" (that tells them "no charge" and cannot be undone): a person checks it against the dashboard.
     if (INQUIRY_REQUEST_ERROR_CODES.has(out.responseCode)) {
       console.log(`alinmapay inquiry rejected order=${order.order_number} code=${out.responseCode} -> review`);
-      await settleAndNotify(env, order.order_number, "review", out.responseCode, opts.waitUntil);
+      await settleAndNotify(env, order.order_number, "review", out.responseCode, opts.waitUntil, "alinmapay");
       return "review";
     }
     // 624 = "Transaction canceled by the user" (guide §14)
     const status = out.responseCode === "624" ? "cancelled" : "failed";
-    await settle(env, order.order_number, status, out.responseCode);
+    await settle(env, order.order_number, status, out.responseCode, "alinmapay");
     return status;
   }
   return "pending"; // TIMEOUT / unknown / request in progress: keep waiting, never guess

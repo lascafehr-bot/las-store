@@ -220,3 +220,14 @@ listed and never counted. Staff can update shipping status and tracking only; ma
 recording refunds is admin-only (refunds themselves are made in AlinmaPay's portal). The database writes an audit
 record for every payment, order and shipping status change. Preview with the local kit: `supabase/local-test/README.md`.
 Offline checks for the screens' logic (review reasons, Saudi-time "today", WhatsApp links, CSV safety): `npm run test:lascore`.
+
+## ClickPay (second payment gateway)
+
+New orders use ClickPay only when `PAYMENT_GATEWAY=clickpay`; without it the store keeps using AlinmaPay.
+Orders already started stay with the gateway that took them (keep the AlinmaPay settings while any are pending).
+
+Cloudflare Pages settings, all as type **Secret**: `PAYMENT_GATEWAY`, `CLICKPAY_ENV` (`sandbox` or `production`),
+`CLICKPAY_PROFILE_ID`, `CLICKPAY_SERVER_KEY`. Settings apply after a new deploy.
+
+Test first with the test key on a **preview** deployment, never on the live store: a test card would "pay" a real order.
+A preview that uses the real database also needs `ALLOW_SANDBOX_ON_HOSTED_DB=true` (test orders carry a test badge).

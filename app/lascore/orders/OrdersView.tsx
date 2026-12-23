@@ -231,7 +231,7 @@ function OrderCard({
       {open && (
         <div className="space-y-4 border-t border-las-border p-4 text-sm">
           {isReview && (
-            <Notice tone="error">{reason ?? "يحتاج هذا الطلب إلى مراجعة يدوية قبل التجهيز."} لا تجهّز الطلب قبل التأكد من الدفع في لوحة AlinmaPay.</Notice>
+            <Notice tone="error">{reason ?? "يحتاج هذا الطلب إلى مراجعة يدوية قبل التجهيز."} لا تجهّز الطلب قبل التأكد من الدفع في لوحة بوابة الدفع.</Notice>
           )}
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -332,7 +332,7 @@ function OrderCard({
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => void run((db) => setPaymentStatus(db, order.id, "paid"), "هل تأكدت من استلام المبلغ في لوحة AlinmaPay؟ سيُعتمد الطلب كمدفوع.")}
+                  onClick={() => void run((db) => setPaymentStatus(db, order.id, "paid"), "هل تأكدت من استلام المبلغ في لوحة بوابة الدفع؟ سيُعتمد الطلب كمدفوع.")}
                   className="rounded-sm border border-green-700 px-3 py-1.5 text-green-800 disabled:opacity-50"
                 >
                   اعتماد الدفع بعد التحقق
@@ -341,12 +341,12 @@ function OrderCard({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void run((db) => setPaymentStatus(db, order.id, "refunded"), "هل تم استرداد المبلغ فعلاً من لوحة AlinmaPay؟ هذا يسجّل الاسترداد فقط ولا يرد المال.")}
+                onClick={() => void run((db) => setPaymentStatus(db, order.id, "refunded"), "هل تم استرداد المبلغ فعلاً من لوحة بوابة الدفع؟ هذا يسجّل الاسترداد فقط ولا يرد المال.")}
                 className="rounded-sm border border-las-border px-3 py-1.5 text-las-primary disabled:opacity-50"
               >
                 تسجيل استرداد
               </button>
-              <span className="text-xs text-las-muted">الاسترداد الفعلي يتم من لوحة AlinmaPay؛ هنا يُسجَّل فقط.</span>
+              <span className="text-xs text-las-muted">الاسترداد الفعلي يتم من لوحة بوابة الدفع؛ هنا يُسجَّل فقط.</span>
             </section>
           )}
 

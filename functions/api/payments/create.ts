@@ -1,5 +1,6 @@
-// POST /api/payments/create — validates the cart, saves a pending order, starts the AlinmaPay payment.
+// POST /api/payments/create — validates the cart, saves a pending order, starts the payment (AlinmaPay or ClickPay).
 import { initiatePayment, formatAmount } from "../../_lib/alinmapay";
+import { createClickPayPage } from "../../_lib/clickpay";
 import { requireEnv, type Env, type PagesFunction } from "../../_lib/env";
 import { billingCity } from "../../../lib/cities";
 import { buildNotes, citiesAllowedFor, cityIsAllowed, isSaudiPoint, normalizeShortCode } from "../../../lib/delivery";
@@ -8,6 +9,7 @@ import { rewardOptions, type Reward } from "../../../lib/rewards";
 import { pointsBalance, redeemPoints, sessionPhone } from "../../_lib/account";
 import {
   HttpError,
+  activeProvider,
   applyTestCode,
   checkoutFingerprint,
   createOrder,
@@ -105,7 +107,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     let payment;
     try {
-      payment = await initiatePaymentFor(env, { orderNumber, total, email, phone, city: billingCity(city), address });
+      payment = await startPayment(env, { orderNumber, total, name, email, phone, city: billingCity(city), address });
     } catch (err) {
       await failOrder(env, orderNumber, "INIT_FAILED").catch(() => undefined); // do not leave a stray pending order
       throw err;
@@ -113,17 +115,34 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     await setPaymentReference(env, orderNumber, payment.transactionId);
 
-    return json({
-      orderNumber,
-      total,
-      redirect: { method: HOSTED_PAGE_METHOD, url: `${payment.linkUrl}${payment.transactionId}` },
-    });
+    return json({ orderNumber, total, redirect: payment.redirect });
   } catch (err) {
     if (err instanceof HttpError) return json({ error: err.message }, err.status);
     console.error("payments/create failed:", err instanceof Error ? err.message : err);
     return json({ error: "payment_unavailable" }, 502);
   }
 };
+
+async function startPayment(
+  env: Env,
+  o: { orderNumber: string; total: number; name: string; email: string; phone: string; city: string; address: string },
+): Promise<{ transactionId: string; redirect: { method: "POST" | "GET"; url: string } }> {
+  if (activeProvider(env) === "clickpay") {
+    const page = await createClickPayPage(env, {
+      orderId: o.orderNumber,
+      amount: formatAmount(o.total),
+      name: o.name,
+      email: o.email || undefined,
+      phone: o.phone.replace(/[^0-9+]/g, "").slice(0, 15),
+      city: o.city,
+      address: o.address,
+      siteOrigin: new URL(env.SITE_URL).origin,
+    });
+    return { transactionId: page.transactionId, redirect: { method: "GET", url: page.redirectUrl } };
+  }
+  const payment = await initiatePaymentFor(env, o);
+  return { transactionId: payment.transactionId, redirect: { method: HOSTED_PAGE_METHOD, url: `${payment.linkUrl}${payment.transactionId}` } };
+}
 
 async function initiatePaymentFor(
   env: Env,

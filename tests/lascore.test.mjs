@@ -45,11 +45,12 @@ test("dates: Saudi time, Gregorian, Latin digits, 24-hour", () => {
 });
 
 test("scope filters map to the right gateway labels", () => {
-  assert.deepEqual(m.gatewaysForScope("live"), ["alinmapay"]);
-  assert.deepEqual(m.gatewaysForScope("test"), ["alinmapay-sandbox"]);
+  assert.deepEqual(m.gatewaysForScope("live"), ["alinmapay", "clickpay"]);
+  assert.deepEqual(m.gatewaysForScope("test"), ["alinmapay-sandbox", "clickpay-sandbox"]);
   assert.equal(m.gatewaysForScope("all"), null);
   assert.equal(m.isTestGateway("alinmapay-sandbox"), true);
   assert.equal(m.isTestGateway("alinmapay"), false);
+  assert.equal(m.isTestGateway("clickpay-sandbox"), true);
 });
 
 test("customer can arrive as an object or a one-item array", () => {

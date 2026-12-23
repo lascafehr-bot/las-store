@@ -11,6 +11,7 @@
     "deploy": "next build && wrangler pages deploy ./out --project-name=las-store --branch=main --commit-dirty=true",
     "check:payments": "node scripts/check-payment-env.mjs",
     "test:payments": "node --test tests/payments.test.mjs",
+    "test:clickpay": "node --test tests/clickpay.test.mjs",
     "test:aramex": "node --test tests/aramex.test.mjs",
     "test:health": "node --test tests/health.test.mjs",
     "test:phone": "node --test tests/phone.test.mjs",

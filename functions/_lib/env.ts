@@ -2,6 +2,12 @@
 // Every value here is a secret or server-only setting: set them in the Cloudflare
 // Pages dashboard (or .dev.vars locally). Never prefix them with NEXT_PUBLIC_.
 export interface Env {
+  // Which gateway NEW orders are paid with: "clickpay", or anything else / unset for AlinmaPay.
+  PAYMENT_GATEWAY?: string;
+  CLICKPAY_SERVER_KEY?: string; // secret
+  CLICKPAY_PROFILE_ID?: string; // the number shown in the ClickPay dashboard
+  CLICKPAY_ENV?: string; // explicit, no default: "sandbox" (test key) or "production" (live key)
+  CLICKPAY_BASE_URL?: string; // optional, default https://secure.clickpay.com.sa
   ALINMAPAY_MERCHANT_KEY: string;
   ALINMAPAY_TERMINAL_ID: string;
   ALINMAPAY_TERMINAL_PASSWORD: string;
@@ -81,20 +87,16 @@ export const ALINMAPAY_SANDBOX_URL =
   "https://pg.alinmapay.com.sa/SB_Transactions/v2/payments/pay-request";
 
 export function requireEnv(env: Env): void {
-  const missing = (
-    [
-      "ALINMAPAY_ENV",
-      "ALINMAPAY_MERCHANT_KEY",
-      "ALINMAPAY_TERMINAL_ID",
-      "ALINMAPAY_TERMINAL_PASSWORD",
-      "SITE_URL",
-      "SUPABASE_URL",
-      "SUPABASE_SERVICE_ROLE_KEY",
-    ] as const
-  ).filter((k) => !env[k]);
+  const clickpay = env.PAYMENT_GATEWAY === "clickpay";
+  const wanted = clickpay
+    ? (["CLICKPAY_ENV", "CLICKPAY_SERVER_KEY", "CLICKPAY_PROFILE_ID"] as const)
+    : (["ALINMAPAY_ENV", "ALINMAPAY_MERCHANT_KEY", "ALINMAPAY_TERMINAL_ID", "ALINMAPAY_TERMINAL_PASSWORD"] as const);
+  const missing = [...wanted, "SITE_URL" as const, "SUPABASE_URL" as const, "SUPABASE_SERVICE_ROLE_KEY" as const].filter((k) => !env[k]);
   if (missing.length) throw new Error(`Missing server configuration: ${missing.join(", ")}`);
-  if (env.ALINMAPAY_ENV !== "sandbox" && env.ALINMAPAY_ENV !== "production") {
-    throw new Error('ALINMAPAY_ENV must be "sandbox" or "production"');
+  const modeName = clickpay ? "CLICKPAY_ENV" : "ALINMAPAY_ENV";
+  const mode = env[modeName];
+  if (mode !== "sandbox" && mode !== "production") {
+    throw new Error(`${modeName} must be "sandbox" or "production"`);
   }
   let dbHost: string;
   try {
@@ -103,11 +105,15 @@ export function requireEnv(env: Env): void {
     throw new Error("SUPABASE_URL is not a valid URL");
   }
   // Guard against the most damaging mistake: sandbox (fake) payments recorded in the real, shared database.
-  if (env.ALINMAPAY_ENV === "sandbox" && !isLocalHost(dbHost) && env.ALLOW_SANDBOX_ON_HOSTED_DB !== "true") {
+  if (mode === "sandbox" && !isLocalHost(dbHost) && env.ALLOW_SANDBOX_ON_HOSTED_DB !== "true") {
     throw new Error("Refusing to run sandbox payments against a hosted database (set ALLOW_SANDBOX_ON_HOSTED_DB=true only for a dedicated test project)");
   }
-  if (env.ALINMAPAY_ENV === "production" && isLocalHost(dbHost)) {
-    throw new Error("ALINMAPAY_ENV is production but SUPABASE_URL points at a local database");
+  if (mode === "production" && isLocalHost(dbHost)) {
+    throw new Error(`${modeName} is production but SUPABASE_URL points at a local database`);
+  }
+  if (clickpay) {
+    if (!/^[0-9]+$/.test(env.CLICKPAY_PROFILE_ID ?? "")) throw new Error("CLICKPAY_PROFILE_ID must be a number");
+    return;
   }
   if (env.ALINMAPAY_ENV === "production" && !env.ALINMAPAY_PAY_REQUEST_URL) {
     throw new Error("ALINMAPAY_PAY_REQUEST_URL must be set explicitly when ALINMAPAY_ENV is production");

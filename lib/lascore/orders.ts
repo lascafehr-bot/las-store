@@ -76,7 +76,7 @@ export const REVIEW_REASONS: Record<string, string> = {
 export function reviewReason(code: string): string | null {
   if (REVIEW_REASONS[code]) return REVIEW_REASONS[code];
   if (/^\d{3}$/.test(code)) {
-    return `رفضت بوابة الدفع طلب التحقق (الرمز ${code}). نتيجة الدفع الفعلية غير معروفة، وقد يكون المبلغ قد خُصم — تحقق منها في لوحة AlinmaPay.`;
+    return `رفضت بوابة الدفع طلب التحقق (الرمز ${code}). نتيجة الدفع الفعلية غير معروفة، وقد يكون المبلغ قد خُصم — تحقق منها في لوحة بوابة الدفع.`;
   }
   return null;
 }
@@ -86,12 +86,12 @@ export function shippingLabel(status: string): string {
 }
 
 export function isTestGateway(gateway: string): boolean {
-  return gateway === "alinmapay-sandbox";
+  return gateway.endsWith("-sandbox");
 }
 
 export function gatewaysForScope(scope: Scope): string[] | null {
-  if (scope === "live") return ["alinmapay"];
-  if (scope === "test") return ["alinmapay-sandbox"];
+  if (scope === "live") return ["alinmapay", "clickpay"];
+  if (scope === "test") return ["alinmapay-sandbox", "clickpay-sandbox"];
   return null;
 }
 

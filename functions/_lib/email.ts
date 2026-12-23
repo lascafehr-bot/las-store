@@ -74,7 +74,7 @@ export function buildOwnerEmail(order: EmailOrder, status: "paid" | "review", to
   const reason = paid
     ? ""
     : `<p style="background:#fff3cd;padding:8px 12px;border-radius:6px">السبب (الرمز): <b dir="ltr">${escapeHtml(order.payment_response_code)}</b>. ` +
-      `تحقق من العملية في لوحة AlinmaPay قبل أي إجراء. قد يكون العميل قد دفع فعلاً.</p>`;
+      `تحقق من العملية في لوحة بوابة الدفع قبل أي إجراء. قد يكون العميل قد دفع فعلاً.</p>`;
   const customerBlock = c
     ? `<p><b>الاسم:</b> ${escapeHtml(c.full_name)}<br><b>الجوال:</b> <span dir="ltr">${escapeHtml(c.phone)}</span><br>` +
       `<b>البريد:</b> <span dir="ltr">${escapeHtml(c.email || "-")}</span><br><b>المدينة:</b> ${escapeHtml(c.city)}<br>` +

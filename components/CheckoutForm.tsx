@@ -179,7 +179,7 @@ export function CheckoutForm() {
     setSubmitting(true);
 
     try {
-      // The server re-prices the cart, saves the order and starts the AlinmaPay payment.
+      // The server re-prices the cart, saves the order and starts the card payment.
       const res = await fetch("/api/payments/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -234,9 +234,14 @@ export function CheckoutForm() {
       };
       saveLastOrder(order);
 
-      // Hand the customer over to AlinmaPay's hosted payment page.
+      // Hand the customer over to the gateway's hosted payment page.
+      if (data.redirect.method === "GET") {
+        // a GET form would drop the page's own ?query, so go to the address as it is
+        window.location.assign(data.redirect.url);
+        return;
+      }
       const form = document.createElement("form");
-      form.method = data.redirect.method === "GET" ? "GET" : "POST";
+      form.method = "POST";
       form.action = data.redirect.url;
       document.body.appendChild(form);
       form.submit();

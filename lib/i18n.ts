@@ -99,8 +99,8 @@ const messages = {
     payment: "الدفع",
     paymentDemo: "دفع آمن",
     paymentDemoDesc:
-      " ستنتقل إلى صفحة الدفع الآمنة الخاصة بـ AlinmaPay لإتمام الدفع بالبطاقة. لا يتم تخزين بيانات بطاقتك لدينا.",
-    paymentSimulated: "✓ الدفع بالبطاقة عبر AlinmaPay",
+      " ستنتقل إلى صفحة الدفع الآمنة لإتمام الدفع بالبطاقة. لا يتم تخزين بيانات بطاقتك لدينا.",
+    paymentSimulated: "✓ الدفع الآمن بالبطاقة",
     confirmOrder: "تأكيد الطلب والدفع",
     confirming: "جاري التأكيد...",
     checkoutFooter: "بعد الطلب يمكنك متابعة التفاصيل عبر واتساب: تأكيد المحتوى، مدة التوصيل، والملاحظات.",
@@ -283,8 +283,8 @@ const messages = {
     payment: "Payment",
     paymentDemo: "Secure payment",
     paymentDemoDesc:
-      " You will be taken to AlinmaPay's secure payment page to pay by card. Your card details are never stored by us.",
-    paymentSimulated: "✓ Card payment via AlinmaPay",
+      " You will be taken to a secure payment page to pay by card. Your card details are never stored by us.",
+    paymentSimulated: "✓ Secure card payment",
     confirmOrder: "Confirm order & pay",
     confirming: "Confirming...",
     checkoutFooter: "After ordering you can follow up on WhatsApp: order confirmation, delivery time, and notes.",
