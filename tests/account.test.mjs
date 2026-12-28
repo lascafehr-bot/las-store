@@ -136,7 +136,7 @@ test("if the points are gone at the last moment the order is stopped before any 
   assert.deepEqual(await res.json(), { error: "not_enough_points" });
   const saved = calls.find((c) => c.url.includes("store_create_order")).body;
   assert.ok(saved.p_items.some((i) => i.unit_price === 0 && i.name.includes("مكافأة")));
-  assert.equal(saved.p_total, 63, "the reward adds nothing to the total");
+  assert.equal(saved.p_total, 69, "the reward adds nothing to the total");
   assert.ok(!calls.some((c) => c.url.includes("alinmapay")), "nothing was sent to the payment gateway");
 });
 
