@@ -40,9 +40,9 @@ export const metadata: Metadata = {
     url: STORE_CONFIG.storeUrl,
     images: [
       {
-        url: "/media/og-share.png",
-        width: 512,
-        height: 512,
+        url: "/media/og-share-v2.png",
+        width: 1200,
+        height: 1200,
         alt: "LAS CAFE",
       },
     ],
