@@ -18,8 +18,10 @@ export function WholesalePdf({ src, title }: WholesalePdfProps) {
     let cancelled = false;
 
     async function renderPdf() {
-      const pdfjs = await import("pdfjs-dist");
-      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      // The "legacy" build also runs on older iPhones and iPads; the default one only runs on very new browsers.
+      // public/pdf.worker.min.mjs must be the legacy worker of the same version.
+      const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs?v=legacy";
 
       const loadingTask = pdfjs.getDocument({ url: src });
       const pdf = await loadingTask.promise;
@@ -59,15 +61,11 @@ export function WholesalePdf({ src, title }: WholesalePdfProps) {
   }, [src, title]);
 
   if (failed) {
+    // Not an <object> or <iframe>: iOS shows a PDF inside one as a single stretched page.
     return (
-      <object
-        data={src}
-        type="application/pdf"
-        title={title}
-        className="block h-[75vh] w-full min-h-[32rem] bg-las-bg"
-      >
-        <iframe src={src} title={title} className="block h-[75vh] w-full min-h-[32rem] bg-las-bg" />
-      </object>
+      <a href={src} target="_blank" rel="noopener noreferrer" className="block py-10 text-center text-sm font-semibold text-las-primary underline">
+        {title} (PDF)
+      </a>
     );
   }
 
