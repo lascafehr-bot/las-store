@@ -10,7 +10,7 @@
   --las-accent-hover: #8f6f5c;
   --las-muted: #7a6d66;
   --las-border: rgba(61, 72, 100, 0.14);
-  --las-bar: var(--las-accent);
+  --las-bar: var(--las-primary);
 }
 
 @theme inline {

@@ -19,10 +19,10 @@ export function Header() {
           </div>
 
           <div className="flex min-w-0 items-center justify-self-center gap-1.5 sm:gap-3" dir="ltr">
-            <BrandMark />
+            <BrandMark onDark />
             <p
               lang="en"
-              className="min-w-0 max-w-[7rem] font-brand text-[10px] font-medium leading-snug tracking-[0.03em] text-black sm:max-w-none sm:whitespace-nowrap sm:text-xs md:text-sm"
+              className="min-w-0 max-w-[7rem] font-brand text-[10px] font-medium leading-snug tracking-[0.03em] text-las-cream sm:max-w-none sm:whitespace-nowrap sm:text-xs md:text-sm"
             >
               {t("headerDescription")}
             </p>
@@ -30,7 +30,7 @@ export function Header() {
 
           <div className="relative z-10 flex items-center justify-self-end gap-1">
             <div className="hidden sm:block">
-              <LanguageSwitch />
+              <LanguageSwitch onDark />
             </div>
             <AccountLink />
             <CartLink iconOnly />

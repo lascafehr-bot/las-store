@@ -15,7 +15,7 @@ export function CartLink({ iconOnly = false }: { iconOnly?: boolean }) {
       data-cart-link
       className={`relative inline-flex items-center transition-colors ${
         iconOnly
-          ? "h-9 w-9 justify-center rounded-xl text-black hover:text-black/70"
+          ? "h-9 w-9 justify-center rounded-xl text-las-cream hover:text-las-cream/70"
           : "gap-1.5 text-sm text-las-primary hover:text-las-accent"
       }`}
     >

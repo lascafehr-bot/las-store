@@ -10,7 +10,7 @@ export function AccountLink() {
   const { enabled, signedIn } = useAccount();
   if (!enabled) return null;
   return (
-    <Link href="/login" aria-label={locale === "en" ? "Sign in" : "تسجيل الدخول"} className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-black hover:text-black/70">
+    <Link href="/login" aria-label={locale === "en" ? "Sign in" : "تسجيل الدخول"} className="relative inline-flex h-9 w-9 items-center justify-center rounded-xl text-las-cream hover:text-las-cream/70">
       <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current stroke-[1.5]" aria-hidden="true" strokeLinecap="round">
         <circle cx="12" cy="8" r="4" />
         <path d="M4.5 20.5c1.5-4 4.3-5.5 7.5-5.5s6 1.5 7.5 5.5" />

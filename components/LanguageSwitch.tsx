@@ -3,7 +3,7 @@
 import { LOCALES, type Locale } from "@/lib/i18n";
 import { useLocale } from "@/components/LocaleProvider";
 
-export function LanguageSwitch() {
+export function LanguageSwitch({ onDark = false }: { onDark?: boolean }) {
   const { locale, setLocale } = useLocale();
 
   return (
@@ -15,8 +15,8 @@ export function LanguageSwitch() {
           onClick={() => setLocale(item.id as Locale)}
           className={`rounded-full px-2 py-1 transition-colors ${
             locale === item.id
-              ? "bg-las-primary text-white"
-              : "text-las-primary/70 hover:text-las-primary"
+              ? onDark ? "bg-las-cream text-las-primary" : "bg-las-primary text-white"
+              : onDark ? "text-las-cream/70 hover:text-las-cream" : "text-las-primary/70 hover:text-las-primary"
           }`}
           aria-pressed={locale === item.id}
         >
