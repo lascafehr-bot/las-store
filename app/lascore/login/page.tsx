@@ -37,7 +37,7 @@ export default function LascoreLoginPage() {
       <div className="w-full max-w-md border border-las-border bg-white p-8 shadow-las">
         <div className="mb-8 text-center">
           <img
-            src="/brand/las-cafe-logo.png?v=8"
+            src="/brand/las-cafe-logo.png?v=9"
             alt="LAS CAFE"
             className="mx-auto mb-4 h-12 w-auto"
           />

@@ -75,7 +75,7 @@ export function LascoreShell({ children }: { children: React.ReactNode }) {
         }`}
       >
         <div className="flex h-16 items-center gap-3 border-b border-las-border px-5">
-          <img src="/brand/las-cafe-logo.png?v=8" alt="" className="h-9 w-auto" />
+          <img src="/brand/las-cafe-logo.png?v=9" alt="" className="h-9 w-auto" />
           <div>
             <p className="font-brand text-sm font-semibold tracking-wide text-las-primary">LASCORE</p>
             <p className="text-[11px] text-las-muted">نظام الإدارة الداخلي</p>
