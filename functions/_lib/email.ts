@@ -5,6 +5,7 @@
 import { STORE_CONFIG } from "../../lib/config";
 import { carrierFor, type Carrier } from "../../lib/delivery";
 import type { Env } from "./env";
+import { LIVE_GATEWAYS } from "../../lib/gateways";
 import { formatAmount } from "./alinmapay";
 
 export type EmailOrder = {
@@ -154,7 +155,7 @@ export async function notifyShipped(
 ): Promise<void> {
   const to = order.customers?.email;
   // Test (sandbox) orders carry made-up customers: never email them.
-  if (order.payment_gateway !== "alinmapay" || !isEmailAddress(to) || !env.RESEND_API_KEY || !env.EMAIL_FROM) return;
+  if (!LIVE_GATEWAYS.includes(order.payment_gateway) || !isEmailAddress(to) || !env.RESEND_API_KEY || !env.EMAIL_FROM) return;
   try {
     await sendEmail(env, buildShippedEmail(order, awb, to));
     console.log(`shipped email sent order=${order.order_number}`);

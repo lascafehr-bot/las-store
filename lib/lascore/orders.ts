@@ -1,3 +1,4 @@
+import { LIVE_GATEWAYS } from "../gateways";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 // Only PAID orders (and the few that need a person's review) are shown in LASCORE. Pending, failed and cancelled
@@ -90,7 +91,7 @@ export function isTestGateway(gateway: string): boolean {
 }
 
 export function gatewaysForScope(scope: Scope): string[] | null {
-  if (scope === "live") return ["alinmapay", "clickpay"];
+  if (scope === "live") return LIVE_GATEWAYS;
   if (scope === "test") return ["alinmapay-sandbox", "clickpay-sandbox"];
   return null;
 }

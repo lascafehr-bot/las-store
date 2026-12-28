@@ -10,7 +10,12 @@ import { pointsBalance, redeemPoints, sessionPhone } from "../../_lib/account";
 import {
   HttpError,
   activeProvider,
+  applyFreeCode,
   applyTestCode,
+  confirmFreeOrder,
+  FREE_ORDER_GATEWAY,
+  freeOrderNumber,
+  getOrder,
   checkoutFingerprint,
   createOrder,
   failOrder,
@@ -31,7 +36,7 @@ const json = (body: unknown, status = 200) =>
 
 const clean = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUntil }) => {
   try {
     requireEnv(env);
 
@@ -68,7 +73,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     const point = isSaudiPoint(body.location) ? body.location : null;
 
     const priced = priceItems(body.items);
-    const { items, total } = applyTestCode(priced, clean(body.code, 40), env);
+    const free = applyFreeCode(priced, clean(body.code, 40), env);
+    const { items, total } = free ?? applyTestCode(priced, clean(body.code, 40), env);
 
     // Free products bought with points: only for the signed-in number, only along with a paid order.
     const wanted = Array.isArray(body.rewards) ? body.rewards.slice(0, 10).map((k) => clean(k, 60)) : [];
@@ -96,8 +102,24 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       if (state === "paid") return json({ error: "already_paid", orderNumber: prior.order_number }, 409);
     }
 
+    const details = { name, email, phone, city, address, notes: buildNotes(clean(body.notes, 500), shortCode, point), total, items, fingerprint };
+
+    if (free) {
+      const orderNumber = await freeOrderNumber(free.code);
+      try {
+        await createOrder(env, { ...details, orderNumber, gateway: FREE_ORDER_GATEWAY });
+      } catch (err) {
+        const used = await getOrder(env, orderNumber);
+        if (!used) throw err;
+        // Only the same checkout may finish its own order (e.g. the confirmation failed the first time).
+        if (used.payment_status !== "pending" || used.checkout_fingerprint !== fingerprint) throw new HttpError(400, "invalid_code");
+      }
+      await confirmFreeOrder(env, orderNumber, waitUntil);
+      return json({ orderNumber, total, redirect: { method: "GET", url: `/order/confirmation?id=${orderNumber}` } });
+    }
+
     const orderNumber = newOrderNumber();
-    await createOrder(env, { orderNumber, name, email, phone, city, address, notes: buildNotes(clean(body.notes, 500), shortCode, point), total, items, fingerprint });
+    await createOrder(env, { ...details, orderNumber });
 
     // Taken before paying, so two orders cannot spend the same points; an order that fails gives them back.
     if (account && (await redeemPoints(env, account, orderNumber, points)) !== true) {

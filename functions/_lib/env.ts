@@ -27,6 +27,10 @@ export interface Env {
   // code makes an order cost SAR 1. Remove either one to switch it off. Never put the code itself in the repository.
   TEST_CODE?: string; // secret
   TEST_CODE_UNTIL?: string; // secret
+  // Marketing gift codes: each one (comma-separated) makes a single order free, up to SAR 300 of products, until
+  // FREE_CODES_UNTIL (YYYY-MM-DD, Riyadh, inclusive). Never put the codes in the repository.
+  FREE_CODES?: string; // secret
+  FREE_CODES_UNTIL?: string; // secret
   // Customer sign-in and points (functions/_lib/account.ts). Off until the first four are all set (as type Secret).
   SESSION_SECRET?: string; // secret: 32 or more random characters
   WHATSAPP_TOKEN?: string; // secret: permanent access token of the WhatsApp Business Platform

@@ -207,6 +207,8 @@ export function CheckoutForm() {
             ? t("errorReward")
             : data?.error === "invalid_code"
             ? t("errorCode")
+            : data?.error === "code_limit"
+            ? t("errorCodeLimit")
             : data?.error === "invalid_cart"
             ? t("errorCartInvalid")
             : data?.error === "invalid_phone"

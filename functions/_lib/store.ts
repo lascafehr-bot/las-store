@@ -84,6 +84,43 @@ export function applyTestCode(
   return { items, total: TEST_ORDER_TOTAL };
 }
 
+export const FREE_ORDER_NAME = "كود مجاني / FREE CODE";
+export const FREE_ORDER_GATEWAY = "free-code";
+/** The most (SAR of products, delivery not counted) a gift code pays for; a bigger order is refused. */
+export const FREE_CODE_LIMIT = 300;
+
+/**
+ * A marketing gift code: the whole order, delivery included, is free. Returns null when the code is not one of the gift
+ * codes (or they are switched off or expired), so the caller can try it as another kind of code.
+ */
+export function applyFreeCode(
+  priced: { items: PricedItem[]; total: number },
+  code: string,
+  env: { FREE_CODES?: string; FREE_CODES_UNTIL?: string },
+  now: Date = new Date(),
+): { items: PricedItem[]; total: number; code: string } | null {
+  const entered = code.trim().toUpperCase();
+  const codes = (env.FREE_CODES ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+  const until = (env.FREE_CODES_UNTIL ?? "").trim();
+  const today = new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10); // Riyadh is UTC+3
+  if (!entered || !codes.includes(entered) || !/^\d{4}-\d{2}-\d{2}$/.test(until) || today > until) return null;
+  const goods = priced.items.filter((i) => i.slug !== "delivery-fee");
+  if (goods.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) > FREE_CODE_LIMIT) throw new HttpError(400, "code_limit");
+  const items = goods.map((i) => ({ ...i, unit_price: 0 }));
+  items.push({ name: FREE_ORDER_NAME, unit_price: 0, quantity: 1, slug: "free-code", options: entered });
+  return { items, total: 0, code: entered };
+}
+
+/**
+ * The one order number a gift code can ever have. Order numbers are unique in the database, so this is what makes a code
+ * work only once, even if two people send it at the same moment.
+ */
+export async function freeOrderNumber(code: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+  const hex = Array.from(new Uint8Array(digest).slice(0, 5), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `LAS00000000${hex.toUpperCase()}`;
+}
+
 /** Merchant order id: alphanumeric only (guide §4.1: avoid spaces and special characters). */
 export function newOrderNumber(): string {
   const d = new Date();
@@ -175,6 +212,7 @@ export async function createOrder(
     total: number;
     items: PricedItem[];
     fingerprint: string;
+    gateway?: string;
   },
 ): Promise<void> {
   await rest(env, "rpc/store_create_order", {
@@ -189,7 +227,7 @@ export async function createOrder(
       p_notes: o.notes,
       p_total: o.total,
       p_fingerprint: o.fingerprint,
-      p_gateway: labelFor(env, activeProvider(env)),
+      p_gateway: o.gateway ?? labelFor(env, activeProvider(env)),
       p_items: o.items.map((i) => ({
         name: i.options ? `${i.name} (${i.options})` : i.name,
         quantity: i.quantity,
@@ -236,6 +274,7 @@ async function settle(
   status: "paid" | "failed" | "cancelled" | "review",
   responseCode: string,
   provider: Provider = activeProvider(env),
+  gateway: string = labelFor(env, provider),
 ): Promise<boolean> {
   const rows = await rest<unknown[]>(env, `orders?order_number=eq.${orderNumber}&payment_status=eq.pending&select=order_number`, {
     method: "PATCH",
@@ -243,7 +282,7 @@ async function settle(
     body: JSON.stringify({
       payment_status: status,
       payment_response_code: responseCode,
-      payment_gateway: labelFor(env, provider),
+      payment_gateway: gateway,
       ...(status === "paid" ? { paid_at: new Date().toISOString() } : {}),
     }),
   });
@@ -313,8 +352,9 @@ async function settleAndNotify(
   responseCode: string,
   waitUntil?: (promise: Promise<unknown>) => void,
   provider?: Provider,
+  gateway?: string,
 ): Promise<void> {
-  const changed = await settle(env, orderNumber, status, responseCode, provider);
+  const changed = await settle(env, orderNumber, status, responseCode, provider, gateway);
   if (!changed) return;
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM) {
     console.log(`order email skipped order=${orderNumber} (email not configured)`);
@@ -330,6 +370,11 @@ async function settleAndNotify(
   })();
   if (waitUntil) waitUntil(job);
   else await job;
+}
+
+/** A gift-code order has nothing to pay: it is confirmed straight away, with the usual order emails. */
+export async function confirmFreeOrder(env: Env, orderNumber: string, waitUntil?: (promise: Promise<unknown>) => void): Promise<void> {
+  await settleAndNotify(env, orderNumber, "paid", "FREE_CODE", waitUntil, undefined, FREE_ORDER_GATEWAY);
 }
 
 /** The payment could not even be started (e.g. the gateway rejected the request). */
