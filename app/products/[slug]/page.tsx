@@ -17,6 +17,7 @@ export async function generateMetadata({ params }: ProductPageProps) {
   return {
     title: product.nameEn,
     description: product.descriptionEn || product.description,
+    ...(product.unlisted ? { robots: { index: false, follow: false } } : {}),
   };
 }
 

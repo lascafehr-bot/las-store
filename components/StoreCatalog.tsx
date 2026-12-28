@@ -7,10 +7,10 @@ import { useLocale } from "@/components/LocaleProvider";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES, type CategoryId } from "@/lib/config";
 import { getCategoryLabel } from "@/lib/i18n";
-import { PRODUCTS, sortBeanProducts, type Product } from "@/lib/products";
+import { getListedProducts, sortBeanProducts, type Product } from "@/lib/products";
 
 function productsForCategory(category: CategoryId, locale: "ar" | "en"): Product[] {
-  const products = PRODUCTS.filter((p) => p.category === category);
+  const products = getListedProducts().filter((p) => p.category === category);
   if (category === "coffee") return sortBeanProducts(products, locale);
   return products;
 }

@@ -47,6 +47,8 @@ export type Product = {
   weights?: BeanWeight[];
   featured?: boolean;
   badge?: string;
+  /** Reachable only by its direct link: hidden from the catalog, featured lists and search engines. */
+  unlisted?: boolean;
 };
 
 export const BEAN_WEIGHTS: BeanWeight[] = [
@@ -192,6 +194,18 @@ export const PRODUCTS: Product[] = [
     ],
     featured: true,
   },
+  {
+    id: "test-payment",
+    slug: "test-payment-1sar",
+    name: "منتج تجريبي للدفع",
+    nameEn: "Payment test product",
+    description: "منتج تجريبي بسعر 1 ريال لاختبار الدفع. غير معروض في المتجر ويُفتح بالرابط فقط.",
+    descriptionEn: "A 1 SAR product to test payments. Not shown in the store; open by direct link only.",
+    price: 1,
+    category: "merch",
+    image: "/products/las-mug/grey-front.png",
+    unlisted: true,
+  },
 ];
 
 export function isBeanProduct(product: Product): boolean {
@@ -202,12 +216,16 @@ export function getProductBySlug(slug: string): Product | undefined {
   return PRODUCTS.find((p) => p.slug === slug);
 }
 
+export function getListedProducts(): Product[] {
+  return PRODUCTS.filter((p) => !p.unlisted);
+}
+
 export function getProductsByCategory(category: CategoryId): Product[] {
-  return PRODUCTS.filter((p) => p.category === category);
+  return getListedProducts().filter((p) => p.category === category);
 }
 
 export function getFeaturedProducts(): Product[] {
-  return PRODUCTS.filter((p) => p.featured);
+  return getListedProducts().filter((p) => p.featured);
 }
 
 export function getAllProductSlugs(): string[] {
