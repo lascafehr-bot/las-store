@@ -99,16 +99,58 @@ export function applyFreeCode(
   env: { FREE_CODES?: string; FREE_CODES_UNTIL?: string },
   now: Date = new Date(),
 ): { items: PricedItem[]; total: number; code: string } | null {
+  return applyGiftCode(priced, code, env.FREE_CODES, env.FREE_CODES_UNTIL, FREE_ORDER_NAME, 0, now);
+}
+
+export const ONE_SAR_ORDER_NAME = "كود الريال / 1 SAR CODE";
+
+/** Like a gift code, but the whole order costs SAR 1, which the customer pays by card. */
+export function applyOneSarCode(
+  priced: { items: PricedItem[]; total: number },
+  code: string,
+  env: { ONE_SAR_CODES?: string; FREE_CODES_UNTIL?: string },
+  now: Date = new Date(),
+): { items: PricedItem[]; total: number; code: string } | null {
+  return applyGiftCode(priced, code, env.ONE_SAR_CODES, env.FREE_CODES_UNTIL, ONE_SAR_ORDER_NAME, 1, now);
+}
+
+function applyGiftCode(
+  priced: { items: PricedItem[]; total: number },
+  code: string,
+  list: string | undefined,
+  lastDay: string | undefined,
+  name: string,
+  price: number,
+  now: Date,
+): { items: PricedItem[]; total: number; code: string } | null {
   const entered = code.trim().toUpperCase();
-  const codes = (env.FREE_CODES ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
-  const until = (env.FREE_CODES_UNTIL ?? "").trim();
+  const codes = (list ?? "").split(",").map((c) => c.trim().toUpperCase()).filter(Boolean);
+  const until = (lastDay ?? "").trim();
   const today = new Date(now.getTime() + 3 * 3_600_000).toISOString().slice(0, 10); // Riyadh is UTC+3
   if (!entered || !codes.includes(entered) || !/^\d{4}-\d{2}-\d{2}$/.test(until) || today > until) return null;
   const goods = priced.items.filter((i) => i.slug !== "delivery-fee");
   if (goods.reduce((sum, i) => sum + i.unit_price * i.quantity, 0) > FREE_CODE_LIMIT) throw new HttpError(400, "code_limit");
   const items = goods.map((i) => ({ ...i, unit_price: 0 }));
-  items.push({ name: FREE_ORDER_NAME, unit_price: 0, quantity: 1, slug: "free-code", options: entered });
-  return { items, total: 0, code: entered };
+  items.push({ name, unit_price: price, quantity: 1, slug: "gift-code", options: entered });
+  return { items, total: price, code: entered };
+}
+
+/**
+ * The order number for this try of a paid (SAR 1) code. A failed or cancelled payment does not use the code up, and
+ * neither does one left unpaid: by the same checkout at once, by anyone else after 30 minutes. A paid one does.
+ * Two people at the same moment get the same number, and the database keeps only one.
+ */
+export async function oneSarOrderNumber(env: Env, code: string, fingerprint: string): Promise<string> {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const orderNumber = await freeOrderNumber(`${code}#${attempt}`);
+    const prior = await getOrder(env, orderNumber);
+    if (!prior) return orderNumber;
+    const state = prior.payment_status === "pending" && prior.payment_reference ? await reconcileOrder(env, prior) : prior.payment_status;
+    if (state === "failed" || state === "cancelled") continue;
+    const abandoned = prior.checkout_fingerprint === fingerprint || Date.now() - Date.parse(prior.created_at) > 30 * 60_000;
+    if (state !== "pending" || !abandoned) break;
+  }
+  throw new HttpError(400, "invalid_code");
 }
 
 /**

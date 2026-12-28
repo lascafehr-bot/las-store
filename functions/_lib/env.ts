@@ -31,6 +31,8 @@ export interface Env {
   // FREE_CODES_UNTIL (YYYY-MM-DD, Riyadh, inclusive). Never put the codes in the repository.
   FREE_CODES?: string; // secret
   FREE_CODES_UNTIL?: string; // secret
+  // Like FREE_CODES (same limit and last day), but the order costs SAR 1, paid by card. One paid order per code.
+  ONE_SAR_CODES?: string; // secret
   // Customer sign-in and points (functions/_lib/account.ts). Off until the first four are all set (as type Secret).
   SESSION_SECRET?: string; // secret: 32 or more random characters
   WHATSAPP_TOKEN?: string; // secret: permanent access token of the WhatsApp Business Platform

@@ -111,6 +111,23 @@ test("the limit is SAR 300 of products, delivery not counted", () => {
   assert.throws(() => store.applyFreeCode(priced(300.5), "GIFT-AAAA", env), /code_limit/);
 });
 
+test("a SAR 1 code costs one riyal, and only a payment that went through or is under way uses it", async () => {
+  const e = { ...env, ONE_SAR_CODES: "ONE-CCCC" };
+  const priced = { items: [{ name: "x", unit_price: 50, quantity: 1, slug: "x", options: "" }], total: 50 };
+  assert.equal(store.applyOneSarCode(priced, "one-cccc", e).total, 1);
+  assert.equal(store.applyOneSarCode(priced, "GIFT-AAAA", e), null);
+
+  const first = await store.oneSarOrderNumber(e, "ONE-CCCC", "mine");
+  const prior = { order_number: first, payment_status: "pending", payment_reference: "", checkout_fingerprint: "mine", created_at: new Date().toISOString() };
+  orders.set(first, prior);
+  await assert.rejects(store.oneSarOrderNumber(e, "ONE-CCCC", "other"), /invalid_code/); // someone is paying right now
+  assert.notEqual(await store.oneSarOrderNumber(e, "ONE-CCCC", "mine"), first); // same customer tries again
+  prior.payment_status = "failed";
+  assert.notEqual(await store.oneSarOrderNumber(e, "ONE-CCCC", "other"), first);
+  prior.payment_status = "paid";
+  await assert.rejects(store.oneSarOrderNumber(e, "ONE-CCCC", "mine"), /invalid_code/);
+});
+
 test("expired, switched-off and unknown codes are refused", async () => {
   for (const e of [{ ...env, FREE_CODES_UNTIL: "2000-01-01" }, { ...env, FREE_CODES: "" }]) {
     assert.equal((await send("GIFT-AAAA", {}, e)).error, "invalid_code");

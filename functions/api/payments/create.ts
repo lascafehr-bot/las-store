@@ -11,6 +11,8 @@ import {
   HttpError,
   activeProvider,
   applyFreeCode,
+  applyOneSarCode,
+  oneSarOrderNumber,
   applyTestCode,
   confirmFreeOrder,
   FREE_ORDER_GATEWAY,
@@ -74,7 +76,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
 
     const priced = priceItems(body.items);
     const free = applyFreeCode(priced, clean(body.code, 40), env);
-    const { items, total } = free ?? applyTestCode(priced, clean(body.code, 40), env);
+    const oneSar = free ? null : applyOneSarCode(priced, clean(body.code, 40), env);
+    const { items, total } = free ?? oneSar ?? applyTestCode(priced, clean(body.code, 40), env);
 
     // Free products bought with points: only for the signed-in number, only along with a paid order.
     const wanted = Array.isArray(body.rewards) ? body.rewards.slice(0, 10).map((k) => clean(k, 60)) : [];
@@ -118,7 +121,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env, waitUnti
       return json({ orderNumber, total, redirect: { method: "GET", url: `/order/confirmation?id=${orderNumber}` } });
     }
 
-    const orderNumber = newOrderNumber();
+    const orderNumber = oneSar ? await oneSarOrderNumber(env, oneSar.code, fingerprint) : newOrderNumber();
     await createOrder(env, { ...details, orderNumber });
 
     // Taken before paying, so two orders cannot spend the same points; an order that fails gives them back.
