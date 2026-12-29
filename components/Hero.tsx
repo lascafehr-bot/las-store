@@ -5,33 +5,31 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "@/components/LocaleProvider";
 import { Bean } from "@/components/PointsBadge";
 
-// The banner film is upright and small. Phones show it edge to edge; wider screens fill their width with three moments of
-// it side by side, so it is never stretched into a blurry strip.
-const VIDEO = "/media/las-banner.mp4?v=1";
+// The banner film comes in two cuts of the same scenes: upright (4:5) for phones and wide (12:5) for screens held
+// sideways, such as laptops.
+const WIDE_SCREEN = "(min-width: 768px) and (orientation: landscape)";
+const TALL = { video: "/media/las-banner.mp4?v=3", still: "/media/banner-tall.jpg?v=3" };
+const WIDE = { video: "/media/las-banner-wide.mp4?v=3", still: "/media/banner-wide.jpg?v=3" };
 
-// The film ends with a dark, blurred logo card: the banner goes back to the start before it (this file only).
-const END = 31.8;
-
-// The words that follow the film: each starts at this second (they belong to the scenes of this particular file).
+// The words that follow the film: each starts at this second (they belong to the scenes of this particular film).
 const SCENES = [
-  { from: 0, ar: "نحمّص قهوتنا", en: "We roast our coffee" },
-  { from: 4.5, ar: "من محاصيل مختارة", en: "From selected origins" },
-  { from: 9, ar: "ونحفظ نكهتها", en: "And keep its flavour" },
-  { from: 17, ar: "محصول على ذوقك", en: "A coffee to your taste" },
-  { from: 21, ar: "اطلب من متجرنا", en: "Order from our store" },
-  { from: 26.2, ar: "ونجهّز طلبك", en: "And we pack your order" },
-  { from: 28.3, ar: "تذوّق شعورك", en: "Taste your feeling" },
+  { from: 0, ar: "أهلاً بكم في محمصتنا", en: "Welcome to our roastery" },
+  { from: 2, ar: "من محاصيل مختارة", en: "From selected origins" },
+  { from: 4, ar: "نحمّص قهوتنا", en: "We roast our coffee" },
+  { from: 12, ar: "ونحفظ نكهتها", en: "And keep its flavour" },
+  { from: 16, ar: "محصول على ذوقك", en: "A coffee to your taste" },
+  { from: 18, ar: "اطلب من متجرنا", en: "Order from our store" },
 ];
 
 export function Hero() {
   const { locale, t } = useLocale();
   const en = locale === "en";
   const [scene, setScene] = useState(0);
-  // the two side panels are only loaded on screens wide enough to show them
-  const [wide, setWide] = useState(false);
+  // unknown until the page is on a screen, so a laptop never downloads the phone film first
+  const [wide, setWide] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const query = window.matchMedia("(min-width: 768px)");
+    const query = window.matchMedia(WIDE_SCREEN);
     const update = () => setWide(query.matches);
     update();
     query.addEventListener("change", update);
@@ -50,10 +48,13 @@ export function Hero() {
 
   return (
     <section className="relative w-full overflow-hidden bg-[#2a1d14]" aria-label={en ? "Inside LAS roastery" : "داخل محمصة لاس"}>
-      <div dir="ltr" className="flex aspect-[4/5] w-full md:aspect-auto md:h-[min(80vh,720px)]">
-        {wide && <Film key="left" from={9} />}
-        <Film key="middle" from={0} onTime={onTime} />
-        {wide && <Film key="right" from={20} />}
+      <div className="relative aspect-[4/5] max-h-[85vh] w-full overflow-hidden [@media(min-width:768px)_and_(orientation:landscape)]:aspect-[12/5]">
+        {/* the first frame, shown until the film is running */}
+        <picture>
+          <source media={WIDE_SCREEN} srcSet={WIDE.still} />
+          <img src={TALL.still} alt="" className="absolute inset-0 h-full w-full scale-[1.02] object-cover" />
+        </picture>
+        {wide !== null && <Film key={wide ? "wide" : "tall"} src={(wide ? WIDE : TALL).video} onTime={onTime} />}
       </div>
 
       {/* the welcome: a frosted-glass label that drops in over the film */}
@@ -75,27 +76,17 @@ export function Hero() {
   );
 }
 
-/**
- * One panel of the film, starting at its own second. It is meant to read as a moving banner, not a player: it starts with
- * the page and has no controls.
- */
-function Film({ from, onTime }: { from: number; onTime?: (seconds: number) => void }) {
+/** It is meant to read as a moving banner, not a player: it starts with the page and has no controls. */
+function Film({ src, onTime }: { src: string; onTime: (seconds: number) => void }) {
   const video = useRef<HTMLVideoElement>(null);
-  // Until the film is really running it is invisible over a still of the same moment, so a phone or browser that refuses
-  // to start it never draws its own play button.
+  // Until the film is really running it is invisible over the still, so a phone or browser that refuses to start it
+  // never draws its own play button.
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
     const v = video.current;
     if (!v) return;
     v.muted = true; // browsers only start a film by itself when it is silent
-    const seek = () => {
-      v.currentTime = from;
-    };
-    if (from) {
-      if (v.readyState >= 1) seek();
-      else v.addEventListener("loadedmetadata", seek, { once: true });
-    }
     // Some phones refuse to start by themselves in battery saver: then the first touch or scroll on the page starts it.
     const gestures = ["touchstart", "pointerdown", "keydown", "scroll"] as const;
     const stop = () => gestures.forEach((g) => window.removeEventListener(g, start));
@@ -104,35 +95,29 @@ function Film({ from, onTime }: { from: number; onTime?: (seconds: number) => vo
       if (v?.paused) v.play().catch(() => undefined);
     }
     v.play().catch(() => gestures.forEach((g) => window.addEventListener(g, start, { passive: true })));
-    return () => {
-      stop();
-      v.removeEventListener("loadedmetadata", seek);
-    };
-  }, [from]);
+    return stop;
+  }, []);
 
   return (
-    <div className="relative h-full min-w-0 flex-1 bg-cover bg-center" style={{ backgroundImage: `url(/media/banner-${from}.jpg)` }}>
-      <video
-        ref={video}
-        src={VIDEO}
-        autoPlay
-        loop
-        muted
-        playsInline
-        preload="auto"
-        disablePictureInPicture
-        tabIndex={-1}
-        aria-hidden="true"
-        onPlaying={() => setRunning(true)}
-        onPause={() => setRunning(false)}
-        onTimeUpdate={(e) => {
-          const v = e.currentTarget;
-          if (!v.paused) setRunning(true);
-          if (v.currentTime >= END) v.currentTime = 0;
-          onTime?.(v.currentTime);
-        }}
-        className={`pointer-events-none h-full w-full object-cover ${running ? "opacity-100" : "opacity-0"}`}
-      />
-    </div>
+    <video
+      ref={video}
+      src={src}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      tabIndex={-1}
+      aria-hidden="true"
+      onPlaying={() => setRunning(true)}
+      onPause={() => setRunning(false)}
+      onTimeUpdate={(e) => {
+        const v = e.currentTarget;
+        if (!v.paused) setRunning(true);
+        onTime(v.currentTime);
+      }}
+      className={`pointer-events-none absolute inset-0 h-full w-full scale-[1.02] object-cover ${running ? "opacity-100" : "opacity-0"}`}
+    />
   );
 }

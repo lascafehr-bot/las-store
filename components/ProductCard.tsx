@@ -41,11 +41,10 @@ export function ProductCard({ product, variant = "default", eager = false }: Pro
             alt={name}
             fill
             loading={eager ? "eager" : undefined}
-            className={
-              product.category === "coffee" || product.slug === "las-granola" || product.slug === "las-mug"
-                ? "object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                : "object-contain p-4 transition-transform duration-500 group-hover:scale-[1.02]"
-            }
+            className={`object-contain transition-transform duration-500 group-hover:scale-[1.02] ${
+              product.category === "coffee" || product.slug === "las-granola" || product.slug === "las-mug" ? "" : "p-4"
+              // leaves room under the picture so the delivery note never covers the product
+            } ${product.ownDelivery ? "pb-11 sm:pb-14" : ""}`}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
           />
         ) : null}

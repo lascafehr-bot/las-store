@@ -22,7 +22,7 @@ export function Header() {
             <BrandMark onDark />
             <p
               lang="en"
-              className="min-w-0 max-w-[7rem] font-brand text-[10px] font-medium leading-snug tracking-[0.03em] text-las-cream sm:max-w-none sm:whitespace-nowrap sm:text-xs md:text-sm"
+              className="min-w-0 whitespace-nowrap font-brand text-[clamp(7.5px,2.3vw,10px)] font-medium leading-snug text-las-cream max-[359px]:max-w-[7rem] max-[359px]:whitespace-normal sm:text-xs sm:tracking-[0.03em] md:text-sm"
             >
               {t("headerDescription")}
             </p>
